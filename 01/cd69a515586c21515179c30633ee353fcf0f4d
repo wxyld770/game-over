@@ -1,0 +1,21 @@
+public/games/cat-quest.html
+  s_168e1bfdeccdef::t_36194752668d20 519-524
+  s_168e1bfdeccdef::t_63fadbafa3f617 499-501,34911
+  s_168e1bfdeccdef::t_f596787024e10d 31840,31988,32032,32290-32291,34982
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.4",
+  "base_commit_sha": "01cd69a515586c21515179c30633ee353fcf0f4d",
+  "prompts": {},
+  "sessions": {
+    "s_168e1bfdeccdef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0d33e-3803-7f62-a4fa-f04b856c340e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "wxyld <wxyld770@gmail.com>"
+    }
+  }
+}
