@@ -1,9 +1,10 @@
 # GAME OVER · 小游戏大厅
 
-打开 [game.5iyeji.xyz](https://game.5iyeji.xyz/) 选择八款游戏，无需注册或下载。可以在「余烬营地」中出征打怪、建设营地，和朋友联机玩 21 点、斗地主，也可以自己玩数独、扫雷、蜘蛛纸牌、跳一跳和消消乐。
+打开 [game.5iyeji.xyz](https://game.5iyeji.xyz/) 选择九款游戏，无需注册或下载。可以在「几猫 · 异变突围」里挑战六波敌人，在「余烬营地」中出征打怪、建设营地，和朋友联机玩 21 点、斗地主，也可以自己玩数独、扫雷、蜘蛛纸牌、跳一跳和消消乐。
 
 | 游戏 | 玩法 |
 | --- | --- |
+| [几猫 · 异变突围](https://game.5iyeji.xyz/cat-quest) | 单人第一人称射击，在五张地图中切换武器、波间补给，每场挑战六波敌人 |
 | 余烬营地 | 出征打怪收集资源，选择局内强化；回营建设与升级装备，挑战更深区域的首领 |
 | 21 点 | 创建私人房间，1–6 人下注与庄家比牌 |
 | 斗地主 | 单人和两名电脑玩，或三人在线同桌 |
@@ -98,4 +99,4 @@ JUMP_REDIS_URL='redis://:URL_ENCODED_PASSWORD@127.0.0.1:6379/0' npm start
 
 运行 `npm test` 验证游戏规则和 HTTP 接口。Redis 集成测试使用独立的临时本地 Redis 进程，不连接生产实例；机器安装了 `redis-server` 后会自动执行，也可通过 `JUMP_TEST_REDIS_SERVER` 指定二进制路径。
 
-CI 安装锁定依赖并执行 Redis 集成测试，发布包包含全部八款游戏页面、共享游戏规则和排行榜模块。更新仓库中的部署脚本后，还需同步服务器上的 `/usr/local/sbin/deploy-game-over`，让发布文件白名单与 CI 打包清单保持一致；生产服务通过现有环境文件配置 `JUMP_REDIS_URL`。同时同步 `deploy/nginx-game-https.conf` 的 128k 请求体限制，经 `nginx -t` 检查后 reload，确保长局起跳记录可通过代理。
+CI 安装锁定依赖并执行 Redis 集成测试，发布包包含全部游戏页面、共享游戏规则和排行榜模块。更新仓库中的部署脚本后，还需同步服务器上的 `/usr/local/sbin/deploy-game-over`，让发布文件白名单与 CI 打包清单保持一致；生产服务通过现有环境文件配置 `JUMP_REDIS_URL`。同时同步 `deploy/nginx-game-https.conf` 的 128k 请求体限制，经 `nginx -t` 检查后 reload，确保长局起跳记录可通过代理。

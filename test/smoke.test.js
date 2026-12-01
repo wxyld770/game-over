@@ -88,7 +88,8 @@ test('HTTP smoke: health, homepage, room creation, joining, capacity', { timeout
   const homeHtml = await homepage.text();
   assert.match(homeHtml, /<title>GAME OVER · 小游戏大厅<\/title>/);
   assert.match(homeHtml, /<meta property="og:url" content="https:\/\/game\.5iyeji\.xyz\/" \/>/);
-  for (const slug of ['emberwild', 'blackjack', 'sudoku', 'minesweeper', 'spider', 'jump', 'match3', 'doudizhu']) {
+  assert.match(homeHtml, /class="game-card[^"]*" href="\/cat-quest"/);
+  for (const slug of ['cat-quest', 'emberwild', 'blackjack', 'sudoku', 'minesweeper', 'spider', 'jump', 'match3', 'doudizhu']) {
     const response = await fetch(`${baseUrl}/${slug}`);
     assert.equal(response.status, 200, `${slug} should open from the game hub`);
     assert.match(await response.text(), /<html lang="zh-CN">/);
