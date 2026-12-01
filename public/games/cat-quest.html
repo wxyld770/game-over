@@ -496,6 +496,9 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
   .is-touch .combat-target{top:calc(50% - 65px);}.is-touch .comms{top:33%;}.is-touch .h-warn{top:32%;font-size:19px;}.is-touch .h-ammo{top:72px;right:12px;}.is-touch .h-ammo-n{font-size:37px!important;}.is-touch .h-pips{width:120px;}.challenge-difficulty small{line-height:1.5;}
 }
 
+@media (orientation: landscape) and (max-height: 520px) {
+  .is-touch .comms { top: auto; bottom: calc(60px + var(--sab)); width: 46%; }
+}
 </style>
 </head>
 <body>
@@ -513,6 +516,12 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 </div>
 <script>
 (() => {
+  // A downloaded copy can play offline; its lobby link still points to the website.
+  if (location.protocol === "file:") {
+    const base = document.createElement("base");
+    base.href = "https://game.5iyeji.xyz/";
+    document.head.prepend(base);
+  }
 /* Three.js r180 rendering engine
 The MIT License
 
@@ -31828,6 +31837,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
       },
       u = 0,
       h = Yi.introSeconds,
+      introStartedAt = 0,
       f = !1,
       p = !1,
       d = 0,
@@ -31975,6 +31985,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
         return;
       }
       ((h = V ? Yi.retryIntroSeconds : Yi.introSeconds),
+        (introStartedAt = performance.now()),
         (f = V),
         (p = V),
         (n.enabled = !1),
@@ -32018,7 +32029,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
         _.state !== "title" ||
           l.panelOpen ||
           (P.code !== "Enter" && P.code !== "NumpadEnter") ||
-          (P.target && P.target.tagName === "BUTTON") ||
+          P.target?.closest?.("button, a, input, select") ||
           (a(i.audio, "resume"), r.requestLock(), U({}));
       }));
     function G() {
@@ -32276,6 +32287,8 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
         case "title":
           return (z(P), !1);
         case "intro":
+          // Physics uses a capped timestep; a loading hitch should not stretch the opening.
+          u = (performance.now() - introStartedAt) / 1000;
           return (
             (e.fade = 1 - sl(0.25, Math.min(h, 2.6), u)),
             !f && u > 0.5 && ((f = !0), l.locationCard(!0)),
@@ -34895,6 +34908,7 @@ function prepareCampaignLevel(i) {
 }
 function attachCampaign(i) {
   const mission = i.mission, index = i.missionIndex, game = i.game;
+  if (i.input.touch) _l.intro = "挑战开始。清空本波敌人，波间自动补给。";
   if (mission.theme && i.weapon.setWetness) i.weapon.setWetness(0);
   const root = game.menus.root, saved = readCampaignSave();
   const query = selector => root.querySelector(selector);
@@ -34965,7 +34979,7 @@ function attachCampaign(i) {
     panel.appendChild(select);
     return panel;
   };
-  query(".m-title-main").insertBefore(createMapSelection("title"), query(".m-actions"));
+  query(".m-actions").after(createMapSelection("title"));
   for (const screen of ["paused", "dead", "complete"]) {
     const card = query(`[data-s="${screen}"]`);
     const panel = createMapSelection(screen);
