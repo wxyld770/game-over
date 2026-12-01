@@ -1,0 +1,39 @@
+public/games/cat-quest.html
+  s_168e1bfdeccdef::t_e5de9916c47baa 26103-26104,26124-26127,26131-26137,26167,26176-26181,26369-26375,26398-26399
+  s_168e1bfdeccdef::t_d506c20442edf7 402
+  s_168e1bfdeccdef::t_b9754866aaf6ee 436,33566-33574,33704-33708
+  s_168e1bfdeccdef::t_8f8aa570304ed4 431-435,29941-29944,29950
+  s_168e1bfdeccdef::t_63550a646ce118 31212
+  s_168e1bfdeccdef::t_898b450fbce4de 6023-6024,6026-6029,6031-6037,6039
+  s_168e1bfdeccdef::t_06a1c9ec8ef91d 31474,34056
+  s_168e1bfdeccdef::t_a161133a9f814c 5397
+  s_168e1bfdeccdef::t_dd1bae3b1347ac 5343-5396,5398-5407
+  s_168e1bfdeccdef::t_703410346ad1f9 6030
+  s_168e1bfdeccdef::t_d030b5e77edfc6 6784-6809
+  s_168e1bfdeccdef::t_31e0fa0b95b6bc 25958-25963
+  s_168e1bfdeccdef::t_d06acb68fe8841 6,515,30252,30254-30256,30264,30295,30316-30318,30339,31316
+  s_168e1bfdeccdef::t_7d8d4e8be135af 4866-4868,4871-4873,4907
+  s_168e1bfdeccdef::t_88da3fdaac6c91 33684-33703,33709-33745,33774,33801,33924,33945,33986,33992
+  s_168e1bfdeccdef::t_c282d45349769d 23817,25908,25926-25957,25964-25973,25979,25991,26017-26020,26023-26024
+README.md
+  s_168e1bfdeccdef::t_d506c20442edf7 7
+  s_168e1bfdeccdef::t_f1ba8e3ea4525b 3
+public/hub.html
+  s_168e1bfdeccdef::t_f1ba8e3ea4525b 7,12,82,86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.4",
+  "base_commit_sha": "9146a9351dc49f8b0f910f409ed615310eb81f02",
+  "prompts": {},
+  "sessions": {
+    "s_168e1bfdeccdef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0d33e-3803-7f62-a4fa-f04b856c340e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "wxyld <wxyld770@gmail.com>"
+    }
+  }
+}
