@@ -482,7 +482,7 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 .challenge-boss {top:77px;width:min(390px,37vw);}
 .h-health,.h-health.on{opacity:1;bottom:max(25px,env(safe-area-inset-bottom));left:25px;}.h-health .h-k{font-size:9px;letter-spacing:.12em;}.h-hp-n{font-size:30px!important;}.h-hp-bar{opacity:.8;}
 .h-feed{top:28px;right:24px;max-width:265px;}.h-warn{top:23%;font-size:25px;letter-spacing:.1em;text-shadow:0 2px 12px #000;}
-.h-msg{bottom:110px!important;font-size:12px!important;}.comms{top:25%;max-width:min(560px,70vw);}.comms-t{font-size:14px;}
+.h-msg{bottom:110px!important;font-size:12px!important;}.comms{top:calc(23% + 42px);bottom:auto;max-width:min(560px,70vw);}.comms-t{font-size:14px;}
 .h-ammo-n{font-size:62px!important;}.h-wname{font-size:10px!important;}.h-pips{max-width:190px;gap:1px;}.h-pips i{min-width:0;flex:1;}
 .jm-weapon-select{bottom:26px!important;}.jm-weapon-select button{border-radius:3px;min-width:60px!important;min-height:42px!important;background:#101e22b8!important;}.jm-weapon-select button.active{background:#6d502dc9!important;}
 .combat-target{position:absolute;top:calc(50% - 100px);left:50%;transform:translateX(-50%);width:190px;color:#f2eadd;font:10px var(--f-label);pointer-events:none;text-shadow:0 1px 3px #000;}
@@ -505,6 +505,8 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 @media (orientation: landscape) and (max-height: 520px) {
   .is-touch .comms { top: auto; bottom: calc(60px + var(--sab)); width: 46%; }
 }
+/* On small screens the wave objective takes precedence over the radio subtitle. */
+.is-touch #ui:has(.h-warn.on, .h-msg.on) .comms { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -4903,7 +4905,11 @@ B.UNPACK_SKIP_ROWS,Tt),B.pixelStorei(B.UNPACK_SKIP_IMAGES,Ai),ye===0&&te.generat
         a && a.loseContext();
       }
     } catch {}
-    // Start predictably on laptops and integrated GPUs; higher tiers remain selectable.
+    // These desktop GPUs can keep the direct renderer sharp without the cost
+    // of post processing. Adaptive resolution still responds to combat load.
+    if (/Apple (?:M\d|GPU)|Iris(?:\(R\))? Xe|Radeon (?:680M|780M|880M|890M)/i.test(t)) {
+      return { ...Pr.low, scale: 1, maxDpr: 1.25, pixelBudget: 1440000 };
+    }
     return { ...(/GeForce|Radeon RX|Quadro|Arc\(TM\) A/i.test(t) ? Pr.medium : Pr.low) };
   }
   function Dy() {
@@ -5541,6 +5547,13 @@ void main(){
   vec3 col = mix(clearC, cloudC, cov * 0.985);
   vec3 scudC = mix(vec3(0.10, 0.11, 0.14), uHor * 1.5, pow(ts, 3.0)) + uSunCol * pow(s, 24.0) * 2.0;
   col = mix(col, scudC, scud);
+  // Wind-sheared cloud bands in the clear gaps, lit along the sunward edge.
+  vec2 shear = d.xz / (h + .24);
+  float filaments = sin(shear.x * 17. + shear.y * 4.6 + warp * 15. + uTime * .032)
+                  * .32 + ridg * .57 + big * .2;
+  float cirrus = smoothstep(.61, .98, filaments) * smoothstep(.035, .3, h)
+               * (1. - cov) * (.58 + .42 * ts);
+  col = mix(col, hc * .7 + uSunCol * (.28 + .35 * ts), cirrus * .48);
 
   // sun disk (not in the environment capture: the directional light is the sun there)
   float veil = (1.0 - cov * 0.92) * (1.0 - scud * 0.7);
@@ -6034,7 +6047,10 @@ n.shadowMap.needsUpdate=ne,n.toneMapping=re,n.toneMappingExposure=$}},async onLe
   if(usePost&&!A){try{A=jy(n,i,{noiseTex:c});Object.assign(A.TUNE,N.tune);N.tune=A.TUNE}catch(err){o.post=true;console.warn("[render] using direct mode",err)}}
   if(!usePost&&A){N.tune={...A.TUNE};A.dispose();A=null;E=false;m.setSize(4,4)}
   _=usePost&&!!A;
-  let F=p();h.shadow.mapSize.x!==F&&(h.shadow.mapSize.set(F,F),h.shadow.map&&(h.shadow.map.dispose(),h.shadow.map=null));let X=ie.msaa|0;m.samples!==X&&(m.samples=X,m.dispose()),A&&A.applyQuality(),N.resize()},resize(){const width=Math.max(2,t.clientWidth||window.innerWidth);const height=Math.max(2,t.clientHeight||window.innerHeight);const quality=i.quality;const dpr=Math.min(window.devicePixelRatio||1,quality.maxDpr||1.25);let scale=(quality.scale||1)*S.scale;const pixels=width*height*dpr*dpr*scale*scale;const budget=quality.pixelBudget||105e4;if(pixels>budget)scale*=Math.sqrt(budget/pixels);const syncCanvas=ratio=>{if(n.getPixelRatio()!==ratio)n.setPixelRatio(ratio);if(t.width!==Math.floor(width*ratio)||t.height!==Math.floor(
+  let F=p();h.shadow.mapSize.x!==F&&(h.shadow.mapSize.set(F,F),h.shadow.map&&(h.shadow.map.dispose(),h.shadow.map=null));let X=ie.msaa|0;m.samples!==X&&(m.samples=X,m.dispose()),A&&A.applyQuality(),N.resize()},resize(){const width=Math.max(2,t.clientWidth||window.innerWidth);const height=Math.max(2,t.clientHeight||window.innerHeight);const quality=i.quality;const dpr=Math.min(window.devicePixelRatio||1,quality.maxDpr||1.25);const budget=quality.pixelBudget||105e4;
+  // Reduce from the pixel-capped size so adaptive steps also work on Retina and 4K displays.
+  const nativeScale=Math.min(quality.scale||1,Math.sqrt(budget/(width*height*dpr*dpr)));
+  const scale=nativeScale*S.scale;const syncCanvas=ratio=>{if(n.getPixelRatio()!==ratio)n.setPixelRatio(ratio);if(t.width!==Math.floor(width*ratio)||t.height!==Math.floor(
 height*ratio)){n.setSize(width,height,!1)}};if(_){syncCanvas(dpr);const renderWidth=Math.max(16,Math.round(width*dpr*scale));const renderHeight=Math.max(16,Math.round(height*dpr*scale));m.setSize(renderWidth,renderHeight);if(b.image.width!==renderWidth||b.image.height!==renderHeight){b.image.width=renderWidth;b.image.height=renderHeight;b.needsUpdate=!0}if(A)A.resize(renderWidth,renderHeight);N.resolution.set(renderWidth,renderHeight)}else{syncCanvas(dpr*scale);N.resolution.set(t.width,t.height)}a.aspect=l.aspect=width/height;a.updateProjectionMatrix();l.updateProjectionMatrix()},frame(ie){let F=performance.now();D&&z(F-D),D=F,T++,n.info.reset(),x.update(ie);let X=i.time?i.time.t:T/60;u.material.uniforms.uTime.value=X,w.t+=ie,w.value=w.t<.9?w.power*Math.exp(-w.t*5)*(.55+.45*Math.sin(w.t*47)*Math.sin(w.t*13+1))*.35:0,u.material.uniforms.uFlash.value=Math.max(0,w.value),C();for(let ne of H)try{ne(n,r,a)}catch(re){q("pre","[render] pre-pass threw: "+(re&&re.stack||re))}if(_)try{j(ie)}catch(ne){_=!1;try{s.depthRange(0,1),n.setRenderTarget(null)}catch{}console.error("[render] advanced pipeline disabled, falling back to forward rendering: "+(ne&&ne.stack||ne)),N.resize()}_||G(),U={
 calls:n.info.render.calls,tris:n.info.render.triangles}},stats(){let ie=n.info;return{calls:U.calls,tris:U.tris,geos:ie.memory.geometries,tex:ie.memory.textures,programs:ie.programs?ie.programs.length:0,res:[N.resolution.x,N.resolution.y],scale:S.scale,quality:i.quality.name,frameMs:+S.frameMs.toFixed(2),buffer:[t.width,t.height],advanced:_,softShadows:d&&n.shadowMap.enabled,adapt:A&&e.shot?A.readAdapt():void 0}}},Q=null;function K(){if(i.quality.direct)return;let ie=i.level&&i.level.interiorBoxes;if(!ie||!ie.length)return;let F=ie[0],X=(F.min.x+F.max.x)/2,ne=(F.min.z+F.max.z)/2,re=F.min.y+Math.min(2.4,(F.max.y-F.min.y)*.4);if(!Q){let ee=new D0(128,{type:js,generateMipmaps:!1});Q={cubeRT:ee,cam:new z0(.15,300,ee),pmrem:new ia(n),out:null},Q.cam.layers.set(vf)}Q.cam.position.set(X,re,ne),Q.cam.updateMatrixWorld(!0);let $=n.toneMapping;n.toneMapping=ys,u.material.uniforms.uEnv.value=1,n.shadowMap.needsUpdate=!0;try{Q.cam.update(n,r)}finally{u.material.uniforms.uEnv.value=0,n.toneMapping=$,n.setRenderTarget(null)}Q.out&&Q.out.dispose(),Q.out=Q.pmrem.fromCubemap(Q.cubeRT.texture),N.interiorEnv=Q.out.texture;let ue=0,me=new Set;r.traverse(ee=>{let B=ee.material?Array.isArray(ee.material)?ee.material:[ee.material]:null;if(B)for(
 let P of B)!P||me.has(P)||!P.userData||P.userData.interior!==!0||!("envMap"in P)||(me.add(P),P.envMap=N.interiorEnv,P.userData.keepEnvIntensity||(P.envMapIntensity=Ky),P.needsUpdate=!0,ue++)}),ue&&console.log(`[render] interior probe assigned to ${ue} material(s)`)}N.captureInteriorProbe=K,N.resize(),window.addEventListener("resize",()=>N.resize());document.addEventListener("visibilitychange",()=>{D=0;S.acc=S.n=0;S.settle=1});try{let ie=new Qt({color:8421504}),F=new Qe(new un(1,1,1),ie);F.castShadow=F.receiveShadow=!0,F.position.set(0,.5,-3),r.add(F);let X=()=>{C(),_?j(.016):G()};try{X()}catch(ne){_&&(_=!1,console.error("[render] advanced pipeline failed its self test, using forward fallback: "+(ne&&ne.message||ne)))}if(o.shadow&&d){Xy(),d=!1,o.shadow=!1,n.shadowMap.type=Eh,h.shadow.radius=2,ie.dispose(),F.material=new Qt({color:8421505}),console.warn("[render] soft shadow chunk rejected by the driver, using stock PCF");try{X()}catch{_=!1}}if(o.sky&&console.error("[render] sky shader failed to compile"),r.remove(F),F.geometry.dispose(),ie.dispose(),F.material.dispose(),!_){try{s.depthRange(0,1),n.setRenderTarget(null)}catch{}N.resize()}T=0}catch(ie){console.error(
@@ -6176,6 +6192,14 @@ void surf(vec2 uv){
   vec3 agc = mix(L(0.38, 0.37, 0.35), L(0.54, 0.52, 0.47), ag.w); agc = mix(agc, L(0.46, 0.41, 0.34), step(0.45, ag.z));
   col = mix(col, mix(L(0.4, 0.39, 0.37) * (0.8 + 0.4 * fine), agc, stone * 0.8), chip);
   col *= 1.0 - jstain * 0.25; col = mix(col, L(0.1, 0.1, 0.1), joint);
+  // Shuttering leaves paired circular tie recesses and long iron-oxide drips.
+  vec2 tie = fract(uv * vec2(2., 2.)) - .5;
+  float radius = length(tie);
+  float drip = (1. - smoothstep(.012, .057, abs(tie.x + .012 * (mid - .5))))
+             * smoothstep(-.37, -.08, tie.y) * (1. - smoothstep(-.01, .02, tie.y));
+  col = mix(col, L(.40,.265,.185), drip * (.20 + mid * .26));
+  col *= 1. - .68 * (1. - smoothstep(.023,.035,radius));
+  h -= .19 * (1. - smoothstep(.018,.043,radius));
   float r = 0.82 + (mid - 0.5) * 0.2 - (form - 0.5) * 0.15; r = mix(r, 0.95, chip); r = mix(r, 0.62, st * 0.3);
   float ao = 1.0 - pore * 0.5 - crack * 0.5 - joint * 0.6 - chip * 0.15;
   float pa = smoothstep(0.40, 0.47, fbm(uv, vec2(9.0), 5, 16.0) + (mid - 0.5) * 0.2) * (1.0 - chip) * (1.0 - crack) * (1.0 - pore);
@@ -15550,6 +15574,14 @@ vec2 gRipple(vec2 p, float t, float cell, float seed){
   float fade = 0.72 + 0.28 * d1.g;
   alb = mix(alb, vec3(0.52, 0.34, 0.035) * fade, pY * 0.94);
   alb = mix(alb, vec3(0.47, 0.47, 0.44) * fade, pW * 0.94);
+  // Pairs of tread impressions arc across the wet apron, breaking up large bare lanes.
+  vec2 trackPos = gxz + vec2(9., -2.);
+  float trackDist = length(trackPos);
+  float tread = abs(abs(trackDist - 23.) - .81);
+  float treadBlock = fract(atan(trackPos.y,trackPos.x) * 106. + (trackDist - 23.) * 4.);
+  float rubber = (1. - smoothstep(.10,.23,tread)) * smoothstep(.08,.28,treadBlock)
+               * (1. - smoothstep(.72,.96,treadBlock)) * smoothstep(.26,.71,d1.g);
+  alb *= 1. - .42 * rubber;
   float paint = max(pY, pW);
   // ---- water: one continuous gradient  standing water -> soaked band -> damp -> drier patches ----
   // organic shoreline: world-space noise (40 / 15 / 5 cm) on the water-level comparison, independent of the mask res
@@ -22314,12 +22346,6 @@ void main() {
         let pe = te.enemy || {};
         ze("alert", { pos: Hn(pe.pos) || Hn(te.pos), variant: pe.type === "hound" ? 1 : 0, gain: 0.9 });
       }),
-      ln("enemy:fire", (te) => {
-        let he = te.type || (te.enemy && te.enemy.type),
-          pe = Hn(te.pos) || (te.enemy && Hn(te.enemy.pos));
-        (ze(he === "hound" ? "hound_fire" : "gull_fire", { pos: pe, gain: 1, jitter: 0.04 }),
-          (Y = Math.min(1, Math.max(Y, 0.6) + 0.05)));
-      }),
       ln("enemy:step", (te) => {
         if (te.crash) {
           (ze("hound_step", { pos: Hn(te.pos), gain: 1, pitch: 0.72 }),
@@ -22562,8 +22588,8 @@ void main() {
                 from: "player",
               }),
               Le.emit("shell:bounce", { pos: { x: 0.6, y: 0, z: 0.2 }, surface: "concrete" })),
-            Tt % 13 === 0 && Le.emit("enemy:fire", { enemy: Ue[0], pos: Ue[0].pos, type: "gull" }),
-            Tt % 17 === 0 && Le.emit("enemy:fire", { enemy: Ue[1], pos: Ue[1].pos, type: "hound" }),
+            Tt % 13 === 0 && Le.emit("enemy:telegraph", { enemy: Ue[0], pos: Ue[0].pos, type: "gull", melee: true }),
+            Tt % 17 === 0 && Le.emit("enemy:melee", { enemy: Ue[1], pos: Ue[1].pos, type: "hound" }),
             Tt % 25 === 0 && Le.emit("enemy:step", { pos: Ue[1].pos, type: "hound" })),
             Tt === 300 && Le.emit("explosion", { pos: { x: 3, y: 0, z: -5 }, size: 1.5 }),
             Tt === 350 && Le.emit("player:hit", { amount: 20 }),
@@ -23441,11 +23467,12 @@ void main() {
         (d = -Math.cos(h * Math.PI * 2) * Mt.bobY * f),
         (p = Math.sin(h * Math.PI) * Mt.bobX * f));
       let k = C.vel.x * Y - C.vel.z * V;
+      const regenLimit = Math.min(C.maxHealth, Mt.regenLimit ?? C.maxHealth);
       ((v = kn(v, (-k / Mt.sprint) * Mt.rollStrafe * bi(1, 0.4, C.ads), 8, F)),
         (E += F),
         E > Mt.regenDelay &&
-          C.health < C.maxHealth &&
-          (C.health = Math.min(C.maxHealth, C.health + Mt.regenRate * F)),
+          C.health < regenLimit &&
+          (C.health = Math.min(regenLimit, C.health + Mt.regenRate * F)),
         K(F),
         ie(F));
     }
@@ -23572,34 +23599,6 @@ void main() {
             return (i.events.emit("impact", u), u);
           }
           return null;
-        },
-        enemyShot(n, s, { damage: o = 6, range: r = 200 } = {}) {
-          let a = i.physics.raycast(n, s, r),
-            l = a ? a.dist : r,
-            c = i.player;
-          if (c && c.alive) {
-            let u = nm.copy(c.pos);
-            u.y += 1;
-            let h = u.sub(n).dot(s);
-            if (h > 0 && h < l) {
-              zf.copy(n).addScaledVector(s, h);
-              let f = Math.abs(zf.y - (c.pos.y + 0.95));
-              if (Math.hypot(zf.x - c.pos.x, zf.z - c.pos.z) < 0.38 && f < 0.95) return (c.damage(o, n), !0);
-            }
-          }
-          return (
-            a &&
-              i.events.emit("impact", {
-                point: a.point,
-                normal: a.normal,
-                dist: a.dist,
-                surface: a.surface,
-                enemy: null,
-                dir: s,
-                from: "enemy",
-              }),
-            !1
-          );
         },
         explode(n, s = 5, o = 80, r = "player") {
           for (let l of i.enemies.list) {
@@ -25926,7 +25925,28 @@ var JIMAO_WEAPON_CSS = `
 // Painted, low-poly view prop. Bake the colour patches together; keep only the
 // curved silhouette that follows the existing reload animation in its own mesh.
 function createAKProp(T, body, magazine) {
-  const surface = new T.MeshStandardMaterial({vertexColors:true, metalness:.18, roughness:.68});
+  // A shared atlas keeps the moving magazine and receiver to two draws.
+  const size=256, atlas=document.createElement("canvas");
+  atlas.width=size; atlas.height=size;
+  const ctx=atlas.getContext("2d"), pixels=ctx.createImageData(size,size), rng=il(1943);
+  for (let y=0;y<size;y++) for(let x=0;x<size;x++) {
+    const u=x/size, v=(y%128)/128, wave=Math.PI*2;
+    const grain=v*wave + .58*Math.sin(u*wave+.31*Math.sin(v*wave))
+      + .28*Math.sin(u*wave*2-v*wave);
+    const fiber=Math.sin(grain*13+.9*Math.sin(v*wave*4+u*wave));
+    const wood=204 + 19*Math.sin(grain*3.2) - 44*Math.pow(Math.max(0,fiber),5)
+      + 12*Math.sin(grain*21+Math.sin(u*wave)) + rng()*12;
+    const steel=210 + 8*Math.sin(v*wave*27) + 12*rng() + 10*Math.cos(v*wave);
+    const value=y<128?wood:steel, p=(y*size+x)*4;
+    pixels.data[p]=value; pixels.data[p+1]=value; pixels.data[p+2]=value; pixels.data[p+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  ctx.strokeStyle="rgba(249,243,234,.36)"; ctx.lineWidth=.8;
+  for (let k=0;k<74;k++) {const x=rng()*size,y=131+rng()*119;ctx.beginPath();
+    ctx.moveTo(x,y);ctx.lineTo(x+4+rng()*32,y+(rng()-.5)*3);ctx.stroke();}
+  const map=new T.CanvasTexture(atlas); map.wrapS=T.RepeatWrapping;
+  map.anisotropy=4; map.colorSpace=T.SRGBColorSpace;
+  const surface = new T.MeshStandardMaterial({map,vertexColors:true,metalness:.24,roughness:.48});
   const umber = 0x91552f, honey = 0xc57a43, iron = 0x3d4650, edge = 0x555c61;
   const panels = [], curved = [];
   function stroke(points, width, tint, bank = panels, offset = 0) {
@@ -25938,13 +25958,51 @@ function createAKProp(T, body, magazine) {
     geo.translate(0,0,-width/2).rotateY(-Math.PI/2).scale(.005,.005,.005).translate(offset,0,0);
     const color = new T.Color(tint), count = geo.getAttribute("position").count;
     const colors = new Float32Array(count * 3);
-    for (let v=0;v<count;v++) color.toArray(colors,v*3);
+    const wood = [umber,honey,0xad6337,0xd58f54].includes(tint);
+    const xyz=geo.attributes.position, normal=geo.attributes.normal, uv=geo.attributes.uv;
+    for (let v=0;v<count;v++) {
+      const x=xyz.getX(v), y=xyz.getY(v), z=xyz.getZ(v);
+      const up=normal.getY(v), right=normal.getX(v);
+      // Wrap the artwork around the barrel axis. Viewed from the rear, the
+      // top and the two sloped edges still carry visibly different highlights.
+      const angle=Math.atan2(x, y-.002)/(Math.PI*2)+.5;
+      uv.setXY(v,z*4.5+.5,(wood?.505:.005)+angle*.49);
+      const edgeLight=wood ? .93+.17*up : .9+.34*Math.max(0,up)+.14*Math.abs(right);
+      colors[v*3]=color.r*edgeLight;colors[v*3+1]=color.g*edgeLight;colors[v*3+2]=color.b*edgeLight;
+    }
     geo.setAttribute("color",new T.BufferAttribute(colors,3)); bank.push(geo);
   }
   function finish(parts, group, name) {
     const mesh = new T.Mesh(sa(parts),surface); mesh.name = name;
     mesh.frustumCulled = false; mesh.layers.mask = body.layers.mask; group.add(mesh);
     return mesh;
+  }
+  // Model the raking highlight on the curved cover. Its rings share the same
+  // material and geometry batch as the stamped side panels.
+  function curvedCover() {
+    const stations=[[-.165,.010],[-.147,.018],[-.130,.019]];
+    for (const z of [-.107,-.052,.004]) {
+      stations.push([z-.005,.019],[z-.003,.0215],[z,.022],[z+.003,.019]);
+    }
+    stations.push([.044,.019],[.058,.016],[.068,.008]);
+    const p=[], uv=[], colors=[];
+    const base=new T.Color(0x4e5b64);
+    function point(row, col) {
+      const [z,r]=stations[row], a=Math.PI*col/12;
+      const x=Math.cos(a)*r, y=.034+Math.sin(a)*r*.88;
+      p.push(x,y,z); uv.push(z*3.3+.5,.014+.46*col/12);
+      const gleam=.64+.4*Math.sin(a)+.42*Math.max(0,Math.cos(a-1.95))**8+(r>.021?.28:0);
+      colors.push(base.r*gleam,base.g*gleam,base.b*gleam);
+    }
+    for(let k=0;k<stations.length-1;k++) for(let c=0;c<12;c++) {
+      point(k,c);point(k,c+1);point(k+1,c);
+      point(k,c+1);point(k+1,c+1);point(k+1,c);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(p,3));
+    geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+    geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals(); panels.push(geo);
   }
   // Art coordinates for the projected silhouette; the two-tone wood stays
   // readable on small displays without normal maps or a separate texture.
@@ -25953,6 +26011,16 @@ function createAKProp(T, body, magazine) {
   stroke([[9,-4],[15,-6],[19,-21],[12,-22],[6,-10]],7,umber);
   stroke([[-35,5],[-22,8],[8,8],[15,5],[15,-4],[10,-7],[-23,-7],[-36,-3]],8,iron);
   stroke([[-30,6],[-22,9],[8,9],[13,6],[11,5],[-28,5]],6.4,edge);
+  curvedCover();
+  for (const side of [-1,1]) {
+    const offset=side*.017;
+    stroke([[-26,7],[-23,9],[5,9],[8,8],[5,7.6],[-22,7.6]],.5,0x839098,panels,offset);
+    stroke([[-30,0],[-25,2],[5,2],[8,.8],[-25,.7]],.4,0x70818a,panels,side*.021);
+    for(let k=0;k<5;k++) {
+      const a=-33+k*4.3;
+      stroke([[a,6.9],[a+1.2,7.9],[a+1.7,7.9],[a+.5,6.7]],1,0x75828a,panels,side*.016);
+    }
+  }
   stroke([[-79,1],[-72,3],[-35,3],[-30,-1],[-35,-7],[-65,-8],[-77,-5]],11,honey);
   stroke([[-77,4],[-66,7],[-40,7],[-35,4],[-36,2],[-75,2]],8.8,umber);
   for (const x of [-.028,.028]) {
@@ -26051,11 +26119,20 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
   weapon.weapons = slots;
   weapon.selectWeapon = select;
   weapon.cycleWeapon = direction => select((selected + (direction >= 0 ? 1 : -1) + profiles.length) % profiles.length);
-  weapon.refillAmmo = () => {
-    slots.forEach((slot, index) => { slot.reserve = Math.max(slot.reserve, profiles[index].reserveMax); });
-    return slots.map(slot => ({ ...slot }));
+  weapon.resupplyMagazines = magazines => {
+    let added = 0;
+    for (const [index, slot] of slots.entries()) {
+      const { magSize, reserveMax } = profiles[index];
+      const gain = Math.min(Math.max(0, reserveMax - slot.reserve), Math.floor(magSize * magazines));
+      slot.reserve += gain; added += gain;
+    }
+    return added;
   };
-  weapon.addAmmo = amount => { weapon.reserve += Math.max(0, Math.floor(+amount || 0)); };
+  weapon.addAmmo = amount => {
+    const gain = Math.min(Math.max(0, weapon.reserveMax - weapon.reserve), Math.max(0, Math.floor(amount)));
+    weapon.reserve += gain;
+    return gain;
+  };
   function reset() {
     selected = 0;
     slots.forEach((slot, index) => Object.assign(slot, { ammo: profiles[index].magSize, reserve: profiles[index].reserveMax, readyAt: 0 }));
@@ -27225,33 +27302,12 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
     for (let n of [1, -1])
       (t("shell", "turret", Ce(ft(0.028, 0.115, 0.15, 0.012), n * 0.078, 0.085, 0.005), Ss),
         t("metal", "turret", Ce(Ro(0.022, 0.022, 0.008, 10), n * 0.094, 0.095, 0.02), Yn));
-    (t("shell", "gun", Ce(ft(0.108, 0.086, 0.21, 0.016), 0, 0, -0.012), Ss),
-      t("shell", "gun", Ce(ft(0.11, 0.02, 0.212, 0.006), 0, -0.022, -0.012), Ts),
-      t("metal", "gun", Ce(Si(0.035, 0.035, 0.11, 12), 0, 0, 0.145), an));
-    for (let n = 0; n < 4; n++)
-      t("metal", "gun", Ce(Si(0.039, 0.039, 0.008, 12), 0, 0, 0.105 + n * 0.026), As);
-    (t("metal", "gun", Ce(Si(0.022, 0.024, 0.3, 12), 0, 0, 0.25), As),
-      t("metal", "gun", Ce(Si(0.036, 0.036, 0.06, 10), 0, 0, 0.395), an),
-      t("metal", "gun", Ce(ft(0.08, 0.012, 0.025, 0.003), 0, 0, 0.395), [0.15, 0.15, 0.15]),
-      t("metal", "gun", Ce(Ro(0.056, 0.056, 0.06, 14), 0.084, -0.004, -0.045), an),
-      t("metal", "gun", Ce(Ro(0.02, 0.02, 0.066, 8), 0.084, -0.004, -0.045), zC),
-      t("metal", "gun", Ce(ft(0.036, 0.036, 0.095, 0.008), -0.03, 0.06, 0), an),
-      t("glow", "gun", Ce(Si(0.011, 0.011, 0.003, 8), -0.03, 0.06, 0.049), [1.6, 0.12, 0.05], !1),
-      t(
-        "shell",
-        "gun",
-        Fn(
-          [
-            [0.05, -0.03, -0.11],
-            [0.06, -0.07, -0.13],
-            [0.04, -0.09, -0.1],
-          ],
-          0.008,
-          5,
-        ),
-        ga,
-      ),
-      t("metal", "body", Ce(ds(0.022, 0.026, 0.05, 10), 0.105, 0.175, -0.455), an),
+    t("shell","gun",Ce(ft(.24,.10,.22,.025),0,-.015,.01),Ss);
+    for (const side of [-1,1]) {
+      t("metal","gun",su([side*.10,0,.05],[side*.18,-.03,.19],.048,.029,6),As);
+      t("metal","gun",su([side*.18,-.03,.19],[side*.11,-.085,.31],.03,.003,5),Yn);
+    }
+    (t("metal", "body", Ce(ds(0.022, 0.026, 0.05, 10), 0.105, 0.175, -0.455), an),
       t("glow", "beacon", Ce(Ur(0.02, 10, 6, 1, 1.25, 1), 0, 0.012, 0), [14, 5.5, 0.5], !1),
       t("metal", "antenna", Ce(ds(0.011, 0.014, 0.05, 8), 0, 0.025, 0), an),
       t("metal", "antenna", Ce(ds(0.0028, 0.005, 0.62, 5), 0, 0.36, 0), an),
@@ -27472,39 +27528,20 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
       let u = new Ua(1.25, 9, 20, 6, !0);
       (u.translate(0, -9 / 2, 0), u.rotateX(-va), t.add("cone", "lamp", u, [1, 1, 1], !1));
     }
-    (s("metal", "gun", Ce(ft(0.05, 0.03, 0.05, 0.006), 0, 0.012, 0), As),
-      s("metal", "gun", Ce(Ro(0.012, 0.012, 0.07, 8), 0, -0.005, 0), Yn),
-      s("metal", "gun", Ce(ft(0.052, 0.046, 0.13, 0.008), 0, -0.032, 0), As),
-      s("shell", "gun", Ce(ft(0.054, 0.012, 0.05, 0.003), 0, -0.02, -0.03), Ts));
-    for (let l of [-0.014, 0.014])
-      (s("metal", "gun", Ce(Si(0.0085, 0.0085, 0.2, 8), l, -0.032, 0.16), an),
-        s("metal", "gun", Ce(Si(0.012, 0.012, 0.03, 8), l, -0.032, 0.255), As));
-    (s("metal", "gun", Ce(ft(0.045, 0.012, 0.012, 0.002), 0, -0.032, 0.2), Yn),
-      s("metal", "gun", Ce(ft(0.03, 0.05, 0.05, 0.006), 0.04, -0.035, -0.02), an));
+    for (const side of [-1,1]) {
+      s("shell","gun",su([side*.04,0,.04],[side*.16,-.07,.14],.04,.028,6),Ts);
+      s("metal","gun",su([side*.16,-.07,.14],[side*.12,-.21,.25],.028,.0025,5),Yn);
+    }
     let r = e.build(["shell", "metal", "glow", "lens"]),
       a = t.build(["disc", "cone"]);
     return ((r.extra = a), r);
   }
   var Zv = {
       hp: 45,
-      boltDamage: 7,
-      boltSpeed: 70,
-      burst: 3,
-      burstGap: 0.12,
-      telegraph: 0.55,
-      cooldown: [1.9, 3.3],
-      rangeMin: 12,
-      rangeMax: 25,
       altMin: 4,
       altMax: 8,
-      maxSpeed: 8,
       patrolSpeed: 3,
       accel: 11,
-      spreadFar: 0.065,
-      spreadNear: 0.018,
-      fireRange: 42,
-      explodeRadius: 3,
-      explodeDamage: 30,
     },
     Pn = Zv,
     $o = new W(),
@@ -27607,6 +27644,7 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           : !1;
       },
       _activate(y, b = {}) {
+        pursuit.reset();
         ((d.active = !0),
           (d.alive = !0),
           (d.hp = Pn.hp),
@@ -27625,7 +27663,6 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           (d.senseT = o() * 0.2),
           (d.hasToken = !1),
           (d.orbitDir = o() < 0.5 ? 1 : -1),
-          (d.orbitR = Pn.rangeMin + 2 + o() * (Pn.rangeMax - Pn.rangeMin - 5)),
           (d.alt = b.hover ?? Pn.altMin + 0.8 + o() * (Pn.altMax - Pn.altMin - 1.6)),
           (d.hoverFixed = b.hover != null),
           (d.patrolR = b.patrolRadius ?? 4 + o() * 5),
@@ -27634,6 +27671,7 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           (d.ceil = 1e9),
           (d.flipT = 3 + o() * 4),
           (d.atk = "idle"),
+          (d.attackPhase = "idle"),
           (d.cool = 1 + o() * 1.5),
           (d.dieT = 0),
           (d.spin = 0),
@@ -27743,11 +27781,10 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           (d.loop.setPos(d.pos), d.loop.setPitch(Math.max(0.4, 1.25 - d.dieT * 0.4)), d.loop.setGain(0.5)),
         A &&
           (s.fx.explosion(d.pos, 1.2),
-          s.combat &&
-            s.combat.explode &&
-            s.combat.explode(d.pos, Pn.explodeRadius, Pn.explodeDamage * (d.challengeDamage || 1), "enemy"),
           i.retire(d)));
     }
+    const pursuit=makeMeleeRoute(s.physics,o), strikePoint=new W(), strikeTarget=new W();
+    let strikeYaw=0;
     function x(y) {
       let b = s.player,
         m = i.t;
@@ -27760,36 +27797,23 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
         E,
         w,
         S;
-      if (A && b) {
-        M = Pn.maxSpeed;
-        let P = d.atk !== "idle";
-        ((d.flipT -= y),
-          d.flipT <= 0 &&
-            ((d.flipT = 3 + o() * 5),
-            o() < 0.6 && (d.orbitDir = -d.orbitDir),
-            (d.orbitR = bl(d.orbitR + (o() - 0.5) * 6, Pn.rangeMin + 1, Pn.rangeMax - 2))),
-          d.noSeeT > 1.5
-            ? ((E = d.lastKnown.x),
-              (S = d.lastKnown.z),
-              (w = d.lastKnown.y + d.alt + 1),
-              (d.orbitA = Math.atan2(d.pos.z - d.lastKnown.z, d.pos.x - d.lastKnown.x)))
-            : ((d.orbitA += ((d.orbitDir * (P ? 0.9 : 3.6)) / d.orbitR) * y),
-              (E = b.pos.x + Math.cos(d.orbitA) * d.orbitR),
-              (S = b.pos.z + Math.sin(d.orbitA) * d.orbitR),
-              (w = b.pos.y + d.alt)));
-      } else
-        d.mode === "investigate" || d.mode === "search"
-          ? ((M = 5.5),
-            (d.orbitA += 0.5 * y),
-            (E = d.lastKnown.x + Math.cos(d.orbitA) * 4.5),
-            (S = d.lastKnown.z + Math.sin(d.orbitA) * 4.5),
-            (w = d.lastKnown.y + Math.min(d.alt, 5.5)))
-          : ((d.orbitA += 0.28 * y * d.orbitDir),
-            (E = d.home.x + Math.cos(d.orbitA) * d.patrolR),
-            (S = d.home.z + Math.sin(d.orbitA) * d.patrolR),
-            (w = d.hoverFixed ? d.alt : d.home.y));
+      if (!d.passive && b?.alive && (A || d.mode === "investigate" || d.mode === "search")) {
+        const goal = A ? b.pos : d.lastKnown;
+        const waypoint = pursuit.next(d.pos, goal, y) || d.pos;
+        const striking = d.atk === "tele";
+        const close = Math.hypot(b.pos.x-d.pos.x,b.pos.z-d.pos.z) < 1.05;
+        M = 4.25;
+        E = striking || close ? d.pos.x : waypoint.x;
+        S = striking || close ? d.pos.z : waypoint.z;
+        w = goal.y + (striking ? 1.45 : 1.2);
+      } else {
+        d.orbitA += .28*y*d.orbitDir;
+        E = d.home.x + Math.cos(d.orbitA)*d.patrolR;
+        S = d.home.z + Math.sin(d.orbitA)*d.patrolR;
+        w = d.hoverFixed ? d.alt : d.home.y;
+      }
       (w > d.ceil && (w = d.ceil),
-        !d.hoverFixed && w < 2.2 && (w = 2.2),
+        !d.hoverFixed && w < 1.05 && (w = 1.05),
         Co.set(
           (E - d.pos.x) * 2.2 - d.vel.x * 2.4,
           (w - d.pos.y) * 5 - d.vel.y * 3.6,
@@ -27809,7 +27833,7 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
         }
       } else if (d.feeler === 1) {
         let P = s.physics.raycast(d.pos, J_, 2.4);
-        P && !d.hoverFixed && (d.avoid.y += (2.4 - P.dist) * 10);
+        P && !d.hoverFixed && P.dist < .75 && (d.avoid.y += (.75 - P.dist) * 10);
       } else if (d.feeler === 2 && ((d.ceilT -= y * 3), d.ceilT <= 0)) {
         d.ceilT = 0.35;
         let P = s.physics.raycast(d.pos, Hf, 4);
@@ -27902,54 +27926,23 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
       let ee = A ? UC : ym,
         B = 1 + d.flare * 3.2 + (A ? 0 : Math.sin(m * 3 + d.phase) * 0.15);
       for (let P = 0; P < 3; P++) d.lensC[P] += (ee[P] - d.lensC[P]) * (1 - Math.exp(-8 * y));
-      if (
-        (r.color.setRGB(d.lensC[0] * B, d.lensC[1] * B, d.lensC[2] * B),
-        (d.flare = Math.max(0, d.flare - y * 1.5)),
-        d.muzzle.set(0, -0.12, 0.17).applyAxisAngle(Hf, d.yaw).add(d.pos),
-        (d.cool -= y),
-        d.atk === "idle")
-      )
-        A &&
-          d.los &&
-          d.cool <= 0 &&
-          b &&
-          b.alive &&
-          Math.abs(U) < 0.35 &&
-          d.pos.distanceTo(b.pos) < Pn.fireRange &&
-          i.requestToken(d) &&
-          ((d.atk = "tele"),
-          (d.atkT = Pn.telegraph),
-          s.events.emit("enemy:telegraph", { enemy: d, type: "gull", time: Pn.telegraph, pos: d.pos }));
-      else if (d.atk === "tele")
-        ((d.atkT -= y),
-          (d.flare = Math.min(1, d.flare + y * 4.5)),
-          A
-            ? d.atkT <= 0 &&
-              ((d.atk = "burst"), (d.shots = Pn.burst), (d.atkT = 0), (d.lead = 0.2 + o() * 0.65))
-            : ((d.atk = "idle"), i.releaseToken(d)));
-      else if (d.atk === "burst" && ((d.atkT -= y), (d.flare = 1), d.atkT <= 0)) {
-        if (((d.atkT = Pn.burstGap), d.shots--, b)) {
-          let P = d.muzzle.distanceTo(b.pos),
-            V = P / Pn.boltSpeed;
-          (ou.set(b.pos.x + b.vel.x * V * d.lead, b.pos.y + 1.05, b.pos.z + b.vel.z * V * d.lead),
-            Bs.copy(ou).sub(d.muzzle).normalize());
-          let Y =
-            (Pn.spreadFar + (Pn.spreadNear - Pn.spreadFar) * d.exposure) *
-            (1 + i.playerSpeed * 0.45) *
-            (_ ? 1.5 : 1);
-          ((Bs.x += (o() - 0.5) * 2 * Y),
-            (Bs.y += (o() - 0.5) * 2 * Y),
-            (Bs.z += (o() - 0.5) * 2 * Y),
-            Bs.normalize(),
-            i.fireBolt(d.muzzle, Bs, d),
-            s.fx.muzzleFlash(d.muzzle, Bs, { scale: 0.55 }),
-            s.events.emit("enemy:fire", { enemy: d, pos: d.muzzle, dir: Bs, type: "gull" }),
-            d.vel.addScaledVector(Bs, -0.35));
+      r.color.setRGB(d.lensC[0]*B,d.lensC[1]*B,d.lensC[2]*B);
+      d.flare=Math.max(0,d.flare-y*1.5);
+      d.cool-=y;
+      strikePoint.copy(d.pos);
+      if(d.atk==="tele"){
+        d.atkT-=y;d.flare=1;
+        if(d.atkT<=0 || !b?.alive){
+          if(hasMeleeContact(s.physics,strikePoint,b,1.55,strikeYaw,.15,strikeTarget))
+            b.damage(10*(d.challengeDamage||1),d.pos);
+          s.events.emit("enemy:melee",{enemy:d,pos:d.pos,type:"gull"});
+          d.atk=d.attackPhase="recover";d.cool=.8;i.releaseToken(d);
         }
-        d.shots <= 0 &&
-          ((d.atk = "idle"),
-          (d.cool = Pn.cooldown[0] + o() * (Pn.cooldown[1] - Pn.cooldown[0])),
-          i.releaseToken(d));
+      }else if(d.atk==="recover"){
+        if(d.cool<=0){d.atk=d.attackPhase="idle";d.cool=.7;}
+      }else if(!d.passive&&A&&d.cool<=0&&hasMeleeContact(s.physics,strikePoint,b,1.45,d.yaw,.6,strikeTarget)&&i.requestToken(d)){
+        d.atk="tele";d.attackPhase="windup";d.atkT=.55;strikeYaw=d.yaw;
+        s.events.emit("enemy:telegraph",{enemy:d,type:"gull",time:.55,pos:d.pos,melee:true});
       }
       (_ &&
         ((d.smokeT -= y),
@@ -27964,25 +27957,14 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
   }
   var Kv = {
       hp: 140,
-      shotDamage: 5,
-      burst: 4,
-      burstGap: 0.11,
-      telegraph: 0.5,
-      cooldown: [1.8, 3],
       runSpeed: 4.5,
       stalkSpeed: 2,
       patrolSpeed: 1.5,
       accel: 7,
       turnRate: 2.5,
-      rangeMin: 8,
-      rangeMax: 18,
-      spreadFar: 0.12,
-      spreadNear: 0.045,
-      lungeRange: 3,
       lungeDamage: 15,
       lungeCooldown: 3.5,
       lungeSpeed: 9.5,
-      replan: 0.6,
       smokeBelow: 0.4,
     },
     Gt = Kv,
@@ -28132,6 +28114,7 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           return (i.provoke(m), m.hp <= 0 ? (q(C), !0) : !1);
         },
         _activate(T, D = {}) {
+          pursuit.reset();m.attackPhase="idle";
           ((m.active = !0),
             (m.alive = !0),
             (m.wreck = !1),
@@ -28234,92 +28217,17 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
       (!D && m.hasGoal && m.goal.distanceToSquared(T) < 0.25) ||
         (m.goal.copy(T), (m.hasGoal = !0), (m.planT = 0), (m.stuckT = 0));
     }
-    function M() {
-      m.planT = Gt.replan + o() * 0.15;
-      let T = null;
-      try {
-        T = s.physics.nav.findPath(m.pos, m.goal);
-      } catch {
-        T = null;
-      }
-      ((m.path = T && T.length ? T : null),
-        (m.wp = 0),
-        m.path && m.path.length > 1 && m.path[0].distanceToSquared(m.pos) < 0.36 && (m.wp = 1));
-    }
-    function E(T, D) {
-      if (!m.hasGoal) return ((m.maxSpeed = 0), !0);
-      ((m.planT -= T), m.planT <= 0 && M());
-      let C = m.goal;
-      if (m.path) {
-        for (
-          ;
-          m.wp < m.path.length - 1 && Math.hypot(m.path[m.wp].x - m.pos.x, m.path[m.wp].z - m.pos.z) < 0.55;
-
-        )
-          m.wp++;
-        C = m.path[Math.min(m.wp, m.path.length - 1)];
-      }
-      let G = m.goal.x - m.pos.x,
-        j = m.goal.z - m.pos.z,
-        N = Math.hypot(G, j);
-      if (N < 0.45) return ((m.hasGoal = !1), (m.maxSpeed = 0), !0);
-      let Q = C.x - m.pos.x,
-        K = C.z - m.pos.z;
-      m.wantYaw = Math.atan2(Q, K);
-      let ie = Math.abs(Mm(m.wantYaw, m.yaw));
-      return ((m.maxSpeed = ie > 1.1 ? 0 : Math.min(D * (1 - ie * 0.5), 0.4 + N * 2.6)), !1);
-    }
-    function w() {
-      let T = s.player;
-      if (!T) return;
-      let D = 1 / 0,
-        C = T.eye || T.pos,
-        G = (Q, K) => {
-          let ie = Math.hypot(Q.x - T.pos.x, Q.z - T.pos.z);
-          if (
-            ie < Gt.rangeMin ||
-            ie > Gt.rangeMax ||
-            (s.physics.nav.isWalkable && !s.physics.nav.isWalkable(Q.x, Q.z))
-          )
-            return;
-          let F = Math.hypot(Q.x - m.pos.x, Q.z - m.pos.z) * 0.9 + K + o() * 3,
-            X = Q.x - T.pos.x,
-            ne = Q.z - T.pos.z;
-          for (let re of i.list) {
-            if (re === m || !re.alive || re.type !== "hound" || re.mode !== "engage") continue;
-            let $ = re.es === "move" ? re.firePos : re.pos,
-              ue = $.x - T.pos.x,
-              me = $.z - T.pos.z,
-              ee = (X * ue + ne * me) / (Math.hypot(X, ne) * Math.hypot(ue, me) + 1e-4);
-            (ee > 0.86 && (F += (14 * (ee - 0.86)) / 0.14),
-              Math.hypot(Q.x - $.x, Q.z - $.z) < 3 && (F += 16));
-          }
-          F >= D ||
-            (Vf.set(Q.x, Q.y + 0.95, Q.z),
-            s.physics.lineOfSight(Vf, C) || (F += 22),
-            F < D && ((D = F), m.firePos.set(Q.x, Q.y, Q.z)));
-        },
-        j = s.level && s.level.coverPoints;
-      if (j) for (let Q = 0; Q < j.length; Q++) G(j[Q], -2);
-      for (let Q = 0; Q < 7; Q++) {
-        let K = s.physics.nav.randomPoint(T.pos, Gt.rangeMax);
-        K && G(K, 0);
-      }
-      let N = Math.atan2(m.pos.z - T.pos.z, m.pos.x - T.pos.x);
-      for (let Q = 0; Q < 5; Q++) {
-        let K = N + (o() - 0.5) * 2.6,
-          ie = Gt.rangeMin + 1 + o() * (Gt.rangeMax - Gt.rangeMin - 2);
-        (Io.set(T.pos.x + Math.cos(K) * ie, T.pos.y, T.pos.z + Math.sin(K) * ie),
-          (Io.y = s.physics.groundHeight(Io.x, Io.z, T.pos.y + 1)),
-          G(Io, 1));
-      }
-      (D === 1 / 0 && m.firePos.copy(m.pos),
-        m.firePlayer.copy(T.pos),
-        _(m.firePos, !0),
-        (m.es = "move"),
-        (m.esT = 0),
-        (m.moveT = 0),
-        (m.bursts = 0));
+    const pursuit=makeMeleeRoute(s.physics,o), strikeTarget=new W(), strikeOrigin=new W(), stepVelocity=new W();
+    let strikeYaw=0;
+    function E(dt,speed) {
+      if(!m.hasGoal)return true;
+      const destination=pursuit.next(m.pos,m.goal,dt);
+      if(!destination)return false;
+      if(Math.hypot(m.goal.x-m.pos.x,m.goal.z-m.pos.z)<.42){m.hasGoal=false;return true;}
+      m.wantYaw=Math.atan2(destination.x-m.pos.x,destination.z-m.pos.z);
+      const turn=Math.abs(Mm(m.wantYaw,m.yaw));
+      m.maxSpeed=turn>1.2?0:speed*(1-turn*.4);
+      return false;
     }
     function S(T) {
       let D = s.player,
@@ -28332,9 +28240,7 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           (m.hasGoal = !1),
           (m.path = null),
           (m.waitT = 0),
-          m.mode === "engage"
-            ? w()
-            : (m.es === "tele" || m.es === "burst") && (i.releaseToken(m), (m.es = "move"))),
+          pursuit.reset(),i.releaseToken(m),m.es="move",m.attackPhase="idle"),
         (m.wantYaw = m.yaw),
         (m.maxSpeed = 0),
         (m.cool -= T),
@@ -28361,98 +28267,28 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           : ((m.hasGoal = !1), (m.scan += T), (m.wantYaw = m.yaw + Math.sin(m.scan * 0.8) * 0.9), (j = null));
       } else if (D) {
         ((G = D.pos), (j = D.pos));
-        let I = Math.atan2(D.pos.x - m.pos.x, D.pos.z - m.pos.z);
-        switch (
-          ((m.es === "move" || m.es === "aim" || m.es === "cool") &&
-            K < Gt.lungeRange &&
-            m.lungeCd <= 0 &&
-            D.alive &&
-            ((m.es = "wind"),
-            (m.esT = 0.28),
-            i.releaseToken(m),
-            s.events.emit("enemy:telegraph", { enemy: m, type: "hound", time: 0.28, pos: m.pos, melee: !0 })),
-          m.es)
-        ) {
-          case "move": {
-            m.moveT += T;
-            let se = E(T, Gt.runSpeed),
-              ae = K > Gt.rangeMin - 1 && K < Gt.rangeMax + 2;
-            se || (m.moveT > 1.4 && m.los && ae && o() < T * 0.7) || m.moveT > 7
-              ? ((m.es = "aim"), (m.esT = 0), (m.hasGoal = !1))
-              : D.pos.distanceToSquared(m.firePlayer) > 49 && w();
-            break;
+        const facing=Math.atan2(D.pos.x-m.pos.x,D.pos.z-m.pos.z);
+        strikeOrigin.copy(m.pos);strikeOrigin.y+=.72;
+        if(m.es==="move"){
+          _(D.pos);E(T,Gt.runSpeed);
+          if(m.lungeCd<=0&&m.cool<=0&&hasMeleeContact(s.physics,strikeOrigin,D,2.5,m.yaw,.65,strikeTarget)&&i.requestToken(m)){
+            m.es="wind";m.attackPhase="windup";m.esT=.55;strikeYaw=facing;
+            s.events.emit("enemy:telegraph",{enemy:m,type:"hound",time:m.esT,pos:m.pos,melee:true});
           }
-          case "aim":
-          case "cool": {
-            ((m.wantYaw = I),
-              (m.esT += T),
-              m.los
-                ? K < Gt.rangeMin - 3 && m.esT > 0.8
-                  ? w()
-                  : m.cool <= 0 &&
-                    D.alive &&
-                    Math.abs(Mm(I - m.yaw, m.tyaw)) < 0.14 &&
-                    i.requestToken(m) &&
-                    ((m.es = "tele"),
-                    (m.esT = Gt.telegraph),
-                    s.events.emit("enemy:telegraph", {
-                      enemy: m,
-                      type: "hound",
-                      time: Gt.telegraph,
-                      pos: m.pos,
-                    }))
-                : (m.noSeeT > 1.1 || m.esT > 3) && w());
-            break;
+        }
+        if(m.es==="wind"){
+          m.maxSpeed=0;m.speed=0;m.wantYaw=strikeYaw;N=.16;m.flare=1;m.esT-=T;
+          if(m.esT<=0){m.es="lunge";m.attackPhase="attack";m.esT=.32;m.yaw=strikeYaw;m.yawRate=0;}
+        }else if(m.es==="lunge"){
+          Q=true;m.esT-=T;m.wantYaw=strikeYaw;m.maxSpeed=m.speed=Gt.lungeSpeed;
+          if(hasMeleeContact(s.physics,strikeOrigin,D,1.25,strikeYaw,.35,strikeTarget)){
+            D.damage(Gt.lungeDamage*(m.challengeDamage||1),m.pos);
+            s.events.emit("enemy:melee",{enemy:m,pos:m.pos,type:"hound"});m.esT=0;
           }
-          case "tele": {
-            ((m.wantYaw = I),
-              (m.esT -= T),
-              (m.flare = Math.min(1, m.flare + T * 5)),
-              (N = 0.05),
-              m.esT <= 0 && ((m.es = "burst"), (m.shots = Gt.burst), (m.esT = 0)));
-            break;
-          }
-          case "burst": {
-            ((m.wantYaw = I),
-              (m.esT -= T),
-              (m.flare = 1),
-              (N = 0.05),
-              m.esT <= 0 && ((m.esT = Gt.burstGap), m.shots--, z(D)),
-              m.shots <= 0 &&
-                (i.releaseToken(m),
-                (m.cool = Gt.cooldown[0] + o() * (Gt.cooldown[1] - Gt.cooldown[0])),
-                m.bursts++,
-                m.bursts >= 1 + (o() < 0.4 ? 1 : 0) ? w() : ((m.es = "cool"), (m.esT = 0))));
-            break;
-          }
-          case "wind": {
-            ((m.wantYaw = I),
-              (m.esT -= T),
-              (N = 0.16),
-              (m.sP.v += 3 * T),
-              m.esT <= 0 && ((m.es = "lunge"), (m.esT = 0.36), (m.speed = Gt.lungeSpeed), (m.yaw = I)));
-            break;
-          }
-          case "lunge": {
-            ((Q = !0),
-              (m.esT -= T),
-              (m.wantYaw = I),
-              (m.maxSpeed = Gt.lungeSpeed),
-              (m.speed = Gt.lungeSpeed),
-              K < 1.35 &&
-                D.alive &&
-                (D.damage(Gt.lungeDamage * (m.challengeDamage || 1), m.pos),
-                s.events.emit("enemy:melee", { enemy: m, pos: m.pos }),
-                (m.esT = 0),
-                (m.sP.v -= 4)),
-              m.esT <= 0 &&
-                ((m.es = "recover"), (m.esT = 0.55), (m.lungeCd = Gt.lungeCooldown), (m.speed *= 0.3)));
-            break;
-          }
-          case "recover": {
-            ((m.esT -= T), (m.wantYaw = I), m.esT <= 0 && w());
-            break;
-          }
+          if(m.esT<=0){i.releaseToken(m);m.es="recover";m.attackPhase="recover";m.esT=.65;m.lungeCd=Gt.lungeCooldown;m.maxSpeed=m.speed=0;}
+        }else if(m.es==="recover"){
+          m.maxSpeed=m.speed=0;m.esT-=T;
+          if(m.esT<=0){m.es="move";m.attackPhase="idle";}
         }
       }
       let ie = Mm(m.wantYaw, m.yaw),
@@ -28479,35 +28315,9 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
         ((m.push.x += (m.pos.x - D.pos.x) * I * T * 6), (m.push.z += (m.pos.z - D.pos.z) * I * T * 6));
       }
       m.push.multiplyScalar(Math.exp(-5 * T));
-      let $ = m.pos.x + (ne * m.speed + m.push.x) * T,
-        ue = m.pos.z + (re * m.speed + m.push.z) * T,
-        me = s.physics.nav;
-      if (((m.feelT -= T), m.feelT <= 0 && m.speed > 0.3)) {
-        ((m.feelT = 0.12), Io.set(m.pos.x, m.pos.y + 0.55, m.pos.z), Po.set(ne, 0, re));
-        let I = s.physics.raycast(Io, Po, 0.75 + m.speed * 0.12);
-        m.blocked = !!I;
-      } else m.speed <= 0.3 && (m.blocked = !1);
-      (((me.isWalkable && !me.isWalkable($, ue)) || (m.blocked && !Q) || (m.blocked && Q && m.esT < 0.3)) &&
-        (m.blocked
-          ? (($ = m.pos.x + m.push.x * T),
-            (ue = m.pos.z + m.push.z * T),
-            (m.yawRate += (m.phase > 3.14 ? 1 : -1) * 4 * T))
-          : me.isWalkable($, m.pos.z)
-            ? (ue = m.pos.z)
-            : me.isWalkable(m.pos.x, ue)
-              ? ($ = m.pos.x)
-              : (($ = m.pos.x), (ue = m.pos.z)),
-        (m.speed *= 0.6),
-        (m.stuckT += T),
-        m.stuckT > 0.5 &&
-          ((m.stuckT = 0),
-          (m.planT = 0),
-          m.mode === "engage" && m.es === "move" ? w() : m.mode === "patrol" && (m.hasGoal = !1))),
-        (m.pos.x = $),
-        (m.pos.z = ue),
-        (m.pos.y += (s.physics.groundHeight($, ue, m.pos.y + 0.6) - m.pos.y) * (1 - Math.exp(-12 * T))),
-        H(T),
-        (m.crouch += (N - m.crouch) * (1 - Math.exp(-12 * T))));
+      stepVelocity.set(ne*m.speed+m.push.x,-1,re*m.speed+m.push.z);
+      s.physics.moveCapsule(m.pos,stepVelocity,T,.43,1.05,true);
+      H(T);m.crouch+=(N-m.crouch)*(1-Math.exp(-12*T));
       let ee = Math.cos(m.yaw),
         B = Math.sin(m.yaw),
         P = 0,
@@ -28551,34 +28361,6 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
           (m.loop.setPos(m.pos),
           m.loop.setGain(uo(0.12 + m.speed * 0.12 + Math.abs(m.yawRate) * 0.1, 0, 0.8)),
           m.loop.setPitch(0.8 + m.speed * 0.08)));
-    }
-    function z(T) {
-      let D = Math.cos(m.yaw + m.tyaw),
-        C = Math.sin(m.yaw + m.tyaw);
-      (Io.setFromMatrixPosition(l.gun.matrixWorld),
-        (Io.lengthSq() < 1e-6 || Math.abs(Io.x - m.pos.x) > 2) &&
-          Io.set(m.pos.x, m.pos.y + ni.stand + 0.25, m.pos.z),
-        Vf.set(T.pos.x, T.pos.y + 1, T.pos.z),
-        Po.copy(Vf).sub(Io).normalize(),
-        m.muzzle.copy(Io).addScaledVector(Po, 0.43));
-      let G = (Gt.spreadFar + (Gt.spreadNear - Gt.spreadFar) * m.exposure) * (1 + i.playerSpeed * 0.3);
-      ((Po.x += (o() - 0.5) * 2 * G),
-        (Po.y += (o() - 0.5) * 2 * G),
-        (Po.z += (o() - 0.5) * 2 * G),
-        Po.normalize());
-      let j = s.physics.raycast(m.muzzle, Po, 200),
-        Q = s.combat.enemyShot(m.muzzle, Po, { damage: Gt.shotDamage * (m.challengeDamage || 1), range: 200 })
-          ? m.muzzle.distanceTo(Vf)
-          : j
-            ? j.dist
-            : 90;
-      (eM.copy(m.muzzle).addScaledVector(Po, Q),
-        s.fx.tracer(m.muzzle, eM, { color: 16760944, speed: 260, width: 0.035 }),
-        s.fx.muzzleFlash(m.muzzle, Po, { scale: 0.9 }),
-        s.render && s.render.lightPool && s.render.lightPool.flash(m.muzzle, 16756832, 22, 7, 0.05),
-        s.events.emit("enemy:fire", { enemy: m, pos: m.muzzle, dir: Po, type: "hound" }),
-        (m.sP.v += 1.1),
-        (m.sY.v -= 0.25));
     }
     function H(T) {
       let D = Math.sin(m.yaw) * m.speed + m.push.x,
@@ -28813,33 +28595,58 @@ function createJimaoArsenal(runtime, weapon, state, visual) {
       poolGulls: 10,
       poolHounds: 8,
       maxWrecks: 5,
-      maxBolts: 32,
     },
     BC = Math.cos(((Ui.sightCone / 2) * Math.PI) / 180),
-    oM = new W(),
-    pz = new W(),
-    Qv = new W(),
-    rM = new Lt(),
-    aM = new Ye(),
-    lM = new W(1, 1, 1),
-    OC = new W(0, 0, 1),
-    mz = new W(0, -1, 0),
-    cM = new W(),
-    uM = new W();
+    Qv = new W();
 // Authored bipeds: one shared mesh per articulated limb, pooled geometry and
 // materials, no textures/downloads. All attacks use the existing combat system.
 var JIMAO_HUMANOIDS = {
   infected: { name: "裂变感染者", hp: 105, scale: 1, speed: 2.55, radius: .29, bodyRadius: .25,
     range: 1.7, windup: .46, recovery: .46, cooldown: 1.1, damage: 13, kind: "melee", color: 0xb54232 },
-  gunner: { name: "灰烬枪手", hp: 150, scale: 1.03, speed: 1.65, radius: .31, bodyRadius: .28,
-    range: 24, windup: .8, recovery: .45, cooldown: 1.7, damage: 7, kind: "burst", color: 0xffb83f },
+  gunner: { name: "碎甲斗士", hp: 150, scale: 1.03, speed: 2.05, radius: .31, bodyRadius: .28,
+    range: 1.95, windup: .78, recovery: .7, cooldown: 1.25, damage: 18, kind: "sweep", color: 0xffb83f },
   brute: { name: "铁脊巨人", hp: 1200, scale: 1.48, speed: 1.52, radius: .45, bodyRadius: .35,
-    range: 3.35, windup: 1.12, recovery: .85, cooldown: 2.1, damage: 24, kind: "slam", color: 0xff533a },
+    range: 2.65, windup: 1.12, recovery: 1.15, cooldown: 1.8, damage: 24, kind: "slam", color: 0xff533a },
 };
+// A strike commits to its facing at the start of the warning. Check the live
+// body position and collision world again on the impact frame.
+function hasMeleeContact(physics, origin, player, reach, facing, arcCos, target) {
+  if (!player?.alive) return false;
+  target.copy(player.pos);
+  target.y += player.crouching ? .72 : 1.05;
+  const dx = target.x - origin.x, dz = target.z - origin.z, distance = Math.hypot(dx, dz);
+  if (distance > reach || Math.abs(target.y - origin.y) > 1.15) return false;
+  if (distance > .03 && (dx * Math.sin(facing) + dz * Math.cos(facing)) < distance * arcCos) return false;
+  return physics.lineOfSight(origin, target);
+}
+
+// All three rigs share the same grid and replan rhythm. Never substitute a
+// straight move towards a target when a blocked route has no waypoints.
+function makeMeleeRoute(physics, rng) {
+  let path = null, waypoint = 0, planTime = 0;
+  return {
+    reset() { planTime = 0; path = null; waypoint = 0; },
+    next(pos, goal, dt) {
+      if (physics.nav.clearLine(pos, goal)) { planTime = 0; return goal; }
+      planTime -= dt;
+      if (planTime <= 0) {
+        path = physics.nav.findPath(pos, goal); waypoint = 0; planTime = .5 + rng() * .25;
+      }
+      while (path && waypoint < path.length &&
+             Math.hypot(path[waypoint].x - pos.x, path[waypoint].z - pos.z) < .33) waypoint++;
+      return path?.[waypoint] || null;
+    },
+  };
+}
 function createJimaoHumanoidPools(context, sceneRoot) {
   const runtime = context.G, THREE = runtime.THREE;
   const pools = {};
   const surface = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .19 });
+  surface.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+       totalEmissiveRadiance += diffuseColor.rgb * (.18 + .13 * max(0., normal.y));`);
+  };
   const glowMaterials = {
     infected: new THREE.MeshBasicMaterial({ color: 0xff5844, toneMapped: false }),
     gunner: new THREE.MeshBasicMaterial({ color: 0xffda74, toneMapped: false }),
@@ -28868,13 +28675,17 @@ function createJimaoHumanoidPools(context, sceneRoot) {
     geo.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(vertices.length/3*2),2));geo.setIndex(indices);geo.computeVertexNormals();return geo;
   }
   function geometry(color, dimensions, position, shape = "box", rotation = null) {
-    const geo = shape === "sphere" ? new THREE.SphereGeometry(1, 8, 6) : shape === "cylinder"
+    const geo = shape === "spur" ? new THREE.ConeGeometry(1, 1, 5) : shape === "sphere" ? new THREE.SphereGeometry(1, 8, 6) : shape === "cylinder"
       ? new THREE.CylinderGeometry(.94, .82, 1, 8) : shape === "bevel" ? beveledBox() : new THREE.BoxGeometry(1, 1, 1);
     geo.scale(...dimensions);
     if (rotation) { geo.rotateX(rotation[0]); geo.rotateY(rotation[1]); geo.rotateZ(rotation[2]); }
     geo.translate(...position);
     const value = new THREE.Color(color), colors = new Float32Array(geo.attributes.position.count * 3);
-    for (let index = 0; index < colors.length; index += 3) { colors[index] = value.r; colors[index + 1] = value.g; colors[index + 2] = value.b; }
+    const p = geo.attributes.position;
+    for (let index = 0; index < p.count; index++) {
+      const shade = .89 + .08 * Math.sin(38*p.getX(index) + 17*p.getZ(index)) + .09*p.getY(index);
+      colors[index*3] = value.r * shade; colors[index*3+1] = value.g * shade; colors[index*3+2] = value.b * shade;
+    }
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     return geo;
   }
@@ -28890,9 +28701,10 @@ function createJimaoHumanoidPools(context, sceneRoot) {
     function shape(target, color, dimensions, position, kind, rotation) {
       target.parts.push(geometry(color, dimensions, position, kind, rotation));
     }
-    const cloth = infected ? 0x454d3b : brute ? 0x30363b : 0x495461;
-    const skin = infected ? 0x8e997d : 0x606c70;
-    const armor = brute ? 0x666e70 : 0x747b75, dark = 0x22282c, strap = 0x8b7151;
+    const cloth = infected ? 0x565d48 : brute ? 0x45343a : 0x3a5250;
+    const skin = infected ? 0xadb69a : brute ? 0x957a6d : 0x809b93;
+    const armor = brute ? 0x705a56 : 0x385955, dark = 0x282626, strap = 0x98734e;
+    const horn = brute ? 0xc5aa85 : 0xd9c99d;
     const hips = bone("hips", root, [0, .89, 0]);
     shape(hips, cloth, [brute ? .49 : .35, .24, .29], [0, 0, 0], "bevel");
     shape(hips, dark, [brute ? .53 : .38, .065, .31], [0, .075, .01]);
@@ -28921,9 +28733,23 @@ function createJimaoHumanoidPools(context, sceneRoot) {
       shape(torso, dark, [.06, .48, .06], [-.18, .25, .24], "box", [0, 0, -.18]);
     }
     const head = bone("head", torso.group, [0, .55, 0]);
+    // The crown, split ribs and scythe arms read even when the face is only a few pixels wide.
+    for (const side of [-1, 1]) {
+      for (let rib = 0; rib < 3; rib++) {
+        const span = brute ? .28 : .16;
+        shape(torso, rib === 1 ? 0xb57554 : horn, [span,.038,.042],
+          [side*(brute ? .16 : .105),.34-rib*.085,brute ? .271 : .177], "bevel", [0,side*.19,side*-.2]);
+      }
+      const size = brute ? .17 : infected ? .08 : .115;
+      shape(torso, armor, [size,size*.73,size], [side*(brute ? .35 : .17),.47,-.09], "sphere");
+      shape(torso, horn, [size*.45,brute ? .47 : .24,size*.52],
+        [side*(brute ? .48 : .23),brute ? .65 : .56,-.12], "spur", [-.42,0,side*-.73]);
+    }
     shape(head, skin, [.155,.19,.145], [0,.115,.015], "sphere");
     shape(head, infected ? 0x655b43 : dark, [.15,.04,.08], [0,.018,.12]);
     if (infected) {
+      shape(head, 0x69443b, [.085,.092,.09], [-.12,.245,-.03], "sphere");
+      shape(head, horn, [.049,.22,.05], [-.155,.32,-.036], "spur", [-.16,0,.48]);
       shape(head, 0x3a362d, [.15,.045,.14], [0,.25,-.005]);
       shape(head, 0x622c28, [.04,.1,.025], [.09,.12,.148]);
       for(const side of [-1,1]) {
@@ -28935,16 +28761,40 @@ function createJimaoHumanoidPools(context, sceneRoot) {
       shape(head, 0x352c25, [.105,.025,.025], [0,.058,.153], "bevel");
       for(const offset of [-.034,0,.032])shape(head, 0xb6b197, [.019,.016,.011], [offset,.06,.168]);
     } else {
-      shape(head, armor, [.185,.115,.17], [0,.225,-.005], "sphere");
-      shape(head, dark, [.31,.08,.075], [0,.16,.14]);
-      shape(head, armor, [.08,.16,.11], [-.17,.13,-.02]);
-      if (brute) shape(head, armor, [.27,.13,.10], [0,.04,.14]);
+      shape(head, armor, [.185,.12,.17], [0,.225,-.005], "sphere");
+      for (const side of [-1,1]) {
+        shape(head, armor, [.115,.072,.078], [side*.086,.185,.135], "bevel", [0,0,side*.32]);
+        shape(head, horn, [.035,brute ? .24 : .16,.042], [side*.107,.054,.15], "spur", [.21,0,side*2.84]);
+        shape(head, armor, [.06,.21,.075], [side*.141,.1,.04], "bevel", [0,0,side*-.18]);
+      }
+      shape(head, dark, [.14,.11,.06], [0,.06,.132], "bevel");
     }
-    const weak = new THREE.Mesh(new THREE.SphereGeometry(brute ? .115 : .1, 8, 6), glowMaterials[type]);
+    let weakShape;
+    if (infected) {
+      // Pair the eye lights in one mesh so the facial weak point stays centered.
+      const eyes = [-1, 1].map(side => new THREE.SphereGeometry(1, 8, 6)
+        .scale(.031,.018,.014).rotateZ(side*.22).translate(side*.059,0,0));
+      weakShape = context.mergeSimple(eyes);
+      eyes.forEach(eye => eye.dispose());
+    } else {
+      weakShape = new THREE.SphereGeometry(brute ? .115 : .1, 8, 6);
+    }
+    const weak = new THREE.Mesh(weakShape, glowMaterials[type]);
+    if (brute) {
+      const normals=weakShape.attributes.normal, colors=new Float32Array(normals.count*3);
+      for(let v=0;v<normals.count;v++) {
+        const x=normals.getX(v), y=normals.getY(v), z=normals.getZ(v);
+        const facet=.23+.55*Math.max(0,z)+.22*Math.max(0,y-x);
+        const groove=Math.abs(y)<.16 && z>.30 ? .42 : 1;
+        colors[v*3]=facet*groove; colors[v*3+1]=facet*groove; colors[v*3+2]=facet;
+      }
+      weakShape.setAttribute("color",new THREE.BufferAttribute(colors,3));
+      weak.material.vertexColors=true;
+    }
     weak.name = "weak";
     if (brute) { weak.position.set(0,.26,.27); torso.group.add(weak); }
+    else if (infected) { weak.position.set(0,.16,.162); head.group.add(weak); }
     else { weak.scale.set(1.3,.38,.5); weak.position.set(0,.14,.16); head.group.add(weak); }
-    if(infected)weak.visible=false;
     for (const side of [-1, 1]) {
       const suffix = side < 0 ? "L" : "R", width = brute ? .16 : .105;
       const shoulder = bone("arm" + suffix, torso.group, [side * (brute ? .43 : .28), .43, 0]);
@@ -28955,13 +28805,17 @@ function createJimaoHumanoidPools(context, sceneRoot) {
       shape(elbow, infected ? skin : dark, [width*.88,.31,width*.9], [0,-.15,0], "cylinder");
       if (!infected) shape(elbow, armor, [brute ? .27 : .14,.22,brute ? .25 : .15], [0,-.15,.015], "bevel");
       shape(elbow, infected ? skin : dark, infected ? [.075,.09,.07] : [brute ? .28 : .12,brute ? .22 : .14,brute ? .25 : .12], [0,-.34,.01], infected ? "sphere" : "bevel");
-      if (infected) for (const offset of [-.04,0,.04]) shape(elbow, 0xd0c4a2, [.016,.12,.018], [offset,-.43,.05], "box", [-.23,0,0]);
-      if (type === "gunner" && side > 0) {
-        const weapon=bone("weapon",elbow.group,[0,-.34,.01]);weapon.group.rotation.x=1.18;
-        shape(weapon, dark, [.075,.11,.39], [0,0,.17], "bevel");
-        shape(weapon, 0x8c9698, [.035,.04,.24], [0,.03,.46], "cylinder", [Math.PI/2,0,0]);
-        shape(weapon, strap, [.055,.14,.085], [0,-.11,.19], "bevel", [-.2,0,0]);
-        shape(weapon, dark, [.04,.07,.09], [0,.1,.20], "bevel");
+      if (infected) {
+        const claw = side > 0 ? 1.3 : 1;
+        shape(elbow, skin, [.091*claw,.15,.09], [side*.027,-.16,.035], "sphere", [-.28,0,side*.16]);
+        shape(elbow, horn, [.038,.22,.048], [side*.09,-.12,-.035], "spur", [-.25,0,-side*.63]);
+        for (const finger of [-1,0,1]) {
+          shape(elbow, horn, [.022,.20*claw,.03], [finger*.043,-.42,.069], "spur", [2.8,0,finger*.19]);
+        }
+      }
+      if (!infected) {
+        shape(elbow, armor, [brute ? .15 : .1,.22,.14], [side*.065,-.21,.015], "sphere");
+        shape(elbow, horn, [.055,brute ? .31 : .43,.094], [side*.115,-.39,.10], "spur", [2.58,side*.18,side*.22]);
       }
       const thigh = bone("leg" + suffix, hips.group, [side * (brute ? .19 : .13), -.1, 0]);
       shape(thigh, cloth, [brute ? .17 : .115,.42,brute ? .17 : .12], [0,-.2,0], "cylinder");
@@ -28993,28 +28847,26 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
   const runtime=context.G, THREE=runtime.THREE, profile=JIMAO_HUMANOIDS[type], rng=context.rng;
   const names=["hips","torso","head","armL","armR","elbowL","elbowR","legL","legR","kneeL","kneeR","weak"];
   const nodes=Object.fromEntries(names.map(name=>[name,root.getObjectByName(name)]));
-  nodes.weapon=root.getObjectByName("weapon");
   const original = Object.fromEntries(names.map(name=>[name,nodes[name].position.clone()]));
   const V=()=>new THREE.Vector3();
   const hitPoints=Object.fromEntries(names.map(name=>[name,V()]));
-  const velocity=V(), aim=V(), shotDirection=V(), rayEnd=V(), target=V(), pathGoal=V(), bodyTop=V(), bodyBottom=V();
+  const velocity=V(), aim=V(), target=V(), contactOrigin=V(), bodyTop=V(), bodyBottom=V();
+  const route=makeMeleeRoute(runtime.physics,rng);
   const separationNormal=V(), separationProbe=V(), separationBest=V(), separationVelocity=V(), separationDelta=V();
   const separationTurns=[[1,0],[.5,.8660254],[.5,-.8660254],[0,1],[0,-1]];
   let phase=0, timer=0, fired=0, cooldown=.7, stagger=0, staggerGate=0, recoil=0, stride=0, stepClock=0;
-  let path=null, waypoint=0, planTime=0, dieTime=0, fallSide=1, hadGround=true;
+  let dieTime=0, fallSide=1, hadGround=true, strikeYaw=0, windup=profile.windup, recovery=profile.recovery;
+  const cueFlash=new THREE.Color(0xffe1a3);
   const cueMat=new THREE.MeshBasicMaterial({color:profile.color,transparent:true,opacity:.6,depthWrite:false,toneMapped:false});
-  const cue=new THREE.Mesh(new THREE.TorusGeometry(type==="brute"?profile.range:.57,.025,4,28),cueMat);
+  const cue=new THREE.Mesh(new THREE.TorusGeometry(profile.range,type==="brute"?.056:.041,4,48),cueMat);
   cue.name="attack-warning"; cue.rotation.x=Math.PI/2; cue.visible=false; runtime.scene.add(cue);
-  const beamGeometry=new THREE.BufferGeometry().setFromPoints([V(),V()]);
-  const beam=new THREE.Line(beamGeometry,new THREE.LineBasicMaterial({color:0xffd663,transparent:true,opacity:.72,depthWrite:false}));
-  beam.frustumCulled=false; beam.visible=false; runtime.scene.add(beam);
   root.visible=false;
   const actor={
     type, humanoid:true, displayName:profile.name, baseHP:profile.hp, height:1.83*profile.scale, radius:profile.radius,
     hitRadiusSq:type==="brute"?3.4:1.6, active:false, alive:false, hp:profile.hp, id:0, poolIndex,
     pos:V(), home:V(), headPos:V(), sensor:V(), muzzle:V(), weakPos:V(), lastKnown:V(), fwd:V(),
     vel:velocity, yaw:0, speed:0, mode:"patrol", modeT:0, hasGoal:false, hasToken:false, passive:false,
-    rig:{group:root,nodes}, warning:cue, aimBeam:beam, attackPhase:"idle", stunTime:0, sink:0,
+    rig:{group:root,nodes}, warning:cue, attackPhase:"idle", stunTime:0, sink:0,
     damage(amount, point, direction, part) {
       if(!actor.alive||!(amount>0))return false;
       actor.hp-=amount; recoil=Math.min(.5,recoil+Math.min(.28,amount*.006));
@@ -29024,8 +28876,9 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
         actor.alive=false; dieTime=0; fallSide=rng()>.5?1:-1; cancelAttack(); context.releaseToken(actor);
         runtime.events.emit("enemy:killed",{enemy:actor,pos:actor.pos,type}); context.addWreck(actor); return true;
       }
-      if(staggerGate<=0){
-        stagger=type==="brute"?(part==="weak"?.23:.075):(part==="weak"?.32:.16);
+      const interruptSlam=type==="brute"&&phase===1&&part==="weak";
+      if(interruptSlam || (staggerGate<=0 && (type!=="brute" || !phase))){
+        stagger=interruptSlam?.85:type==="brute"?.1:part==="weak"?.32:.16;
         staggerGate=type==="brute"?.55:.35; actor.stunTime=stagger; cancelAttack(); cooldown=Math.max(cooldown,.4);
       }
       return false;
@@ -29039,11 +28892,11 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
       actor.lastKnown.copy(options.target||runtime.player?.pos||position);
       actor.mode=options.state==="alert"?"investigate":"patrol"; actor.modeT=20;
       actor.hasGoal=false; actor.hasToken=false; actor.sink=0; actor.speed=0; actor.stunTime=0; velocity.set(0,0,0);
-      cooldown=.65+rng()*.4; stagger=staggerGate=recoil=dieTime=stride=stepClock=planTime=0; path=null; hadGround=true;
+      cooldown=.65+rng()*.4; stagger=staggerGate=recoil=dieTime=stride=stepClock=0; route.reset(); hadGround=true;
       actor.challengeEnraged=false; actor.challengeDamage=1; actor.challengeAwarded=false;
       root.visible=true; cancelAttack(); pose(0); cacheHitPoints();
     },
-    _deactivate(){actor.active=actor.alive=false;root.visible=false;cue.visible=beam.visible=false;context.releaseToken(actor);},
+    _deactivate(){actor.active=actor.alive=false;root.visible=false;cancelAttack();},
     _raycast(origin,direction,range,hit){
       if(!actor.alive)return false;
       let found=false;
@@ -29081,17 +28934,18 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
       const desired=Math.atan2(turnTarget.x-actor.pos.x,turnTarget.z-actor.pos.z);
       const turn=Math.atan2(Math.sin(desired-actor.yaw),Math.cos(desired-actor.yaw));
       actor.yaw+=Math.max(-dt*4.2,Math.min(dt*4.2,turn)); actor.fwd.set(Math.sin(actor.yaw),0,Math.cos(actor.yaw));
-      const within=distance<profile.range && Math.abs(player.pos.y-actor.pos.y)<(type==="gunner"?8:1.8);
-      if(!phase&&stagger<=0&&cooldown<=0&&within&&visible&&Math.abs(turn)<.45&&context.requestToken(actor))beginAttack();
+      contactOrigin.copy(actor.pos);contactOrigin.y+=type==="brute"?1.12:.95;
+      const within=hasMeleeContact(runtime.physics,contactOrigin,player,profile.range,actor.yaw,.8,target);
+      if(!phase&&stagger<=0&&cooldown<=0&&within&&context.requestToken(actor))beginAttack();
       if(phase&&stagger<=0)advanceAttack(dt);
-      const stop=phase||stagger>0||(visible&&(type==="gunner"?distance<18&&distance>5:distance<profile.range*.72));
+      const stop=phase||stagger>0||(within&&distance<profile.range*.72);
       actor.speed=stop?0:profile.speed*(actor.challengeEnraged?1.16:1);
-      if(actor.speed>0)move(dt,player.pos,distance,visible);
+      if(actor.speed>0)move(dt,player.pos);
       else velocity.set(0,-1,0);
       separateFromPlayer(player); pose(dt); cacheHitPoints();
     },
   };
-  function cancelAttack(){phase=0;timer=fired=0;actor.attackPhase="idle";cue.visible=beam.visible=false;context.releaseToken(actor);}
+  function cancelAttack(){phase=0;timer=fired=0;actor.attackPhase="idle";cue.visible=false;context.releaseToken(actor);}
   function separateFromPlayer(player){
     const playerRadius=player.tuning?.radius||Pi.radius,playerHeight=player.crouching?(player.tuning?.crouchHeight||1.15):(player.tuning?.standHeight||Pi.height);
     if(player.pos.y+playerHeight<actor.pos.y+.1||actor.pos.y+actor.height<player.pos.y+.1)return;
@@ -29103,7 +28957,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
     // use the real capsule solver; only an improving, walkable result commits.
     pushCapsule(actor.pos,player.pos,actor.radius,actor.height,hadGround,separationNormal.x,separationNormal.z,gap);
     dx=actor.pos.x-player.pos.x;dz=actor.pos.z-player.pos.z;distance=Math.hypot(dx,dz);
-    if(distance>=gap-.01){planTime=0;return;}
+    if(distance>=gap-.01){route.reset();return;}
     // A corner can pin the enemy. Move the player back into safe space rather
     // than pushing the enemy through a wall, and keep this frame's eye aligned.
     const nx=distance>.025?-dx/distance:-separationNormal.x,nz=distance>.025?-dz/distance:-separationNormal.z;
@@ -29118,7 +28972,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
         if(closing<0){player.vel.x-=x*closing;player.vel.z-=z*closing;}
       }
     }
-    planTime=0;
+    route.reset();
   }
   function pushCapsule(position,obstacle,radius,height,grounded,nx,nz,gap){
     const dx=position.x-obstacle.x,dz=position.z-obstacle.z,current=dx*dx+dz*dz,goal=(gap+.012)**2;
@@ -29140,50 +28994,33 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
     position.copy(separationBest);
   }
   function beginAttack(){
-    phase=1;timer=0;fired=0;actor.attackPhase="windup";aim.copy(target);
-    cue.visible=true;beam.visible=profile.kind==="burst";
-    runtime.events.emit("enemy:telegraph",{enemy:actor,pos:actor.pos,type:profile.kind==="burst"?"hound":type,time:profile.windup,melee:profile.kind!=="burst"});
+    phase=1;timer=0;fired=0;actor.attackPhase="windup";aim.copy(target);strikeYaw=actor.yaw;
+    windup=profile.windup*(actor.challengeEnraged?.8:1);
+    recovery=profile.recovery*(actor.challengeEnraged?.85:1);
+    cue.visible=true;
+    runtime.events.emit("enemy:telegraph",{enemy:actor,pos:actor.pos,type,time:windup,melee:true});
   }
   function advanceAttack(dt){
     timer+=dt;
-    if(phase===1&&timer>=profile.windup){phase=2;timer-=profile.windup;actor.attackPhase="attack";cue.visible=beam.visible=false;}
+    if(phase===1&&timer>=windup){phase=2;timer-=windup;actor.attackPhase="attack";cue.visible=false;}
     if(phase===2){
-      if(profile.kind==="burst"){
-        while(fired<3&&timer>=fired*.17){shoot();fired++;}
-      }else if(!fired){
+      if(!fired){
         fired=1;
-        const player=runtime.player,distance=Math.hypot(player.pos.x-actor.pos.x,player.pos.z-actor.pos.z);
-        if(distance<profile.range+.12&&Math.abs(player.pos.y-actor.pos.y)<1.85&&runtime.physics.lineOfSight(actor.sensor,player.eye||target)){
+        const player=runtime.player, arc=profile.kind==="slam"?-.4:profile.kind==="sweep"?.12:.48;
+        if(hasMeleeContact(runtime.physics,contactOrigin,player,profile.range,strikeYaw,arc,target)){
           player.damage(profile.damage*(actor.challengeDamage||1),actor.pos);
-          if(profile.kind==="slam"&&player.addShake)player.addShake(.8);
+          if(profile.kind==="slam")player.addShake?.(.8);
         }
         runtime.events.emit("enemy:melee",{enemy:actor,pos:actor.pos,type});
         if(profile.kind==="slam")runtime.fx?.dust?.(actor.pos,actor.fwd);
       }
-      if(timer>=(profile.kind==="burst"?.36:.12)){phase=3;timer=0;actor.attackPhase="recover";context.releaseToken(actor);}
+      if(timer>=.16){phase=3;timer=0;actor.attackPhase="recover";context.releaseToken(actor);}
     }
-    if(phase===3&&timer>=profile.recovery){cancelAttack();cooldown=profile.cooldown;}
+    if(phase===3&&timer>=recovery){cancelAttack();cooldown=profile.cooldown;}
   }
-  function shoot(){
-    shotDirection.copy(aim).sub(actor.muzzle).normalize();
-    shotDirection.x+=(rng()-.5)*.022;shotDirection.y+=(rng()-.5)*.016;shotDirection.normalize();
-    const wall=runtime.physics.raycast(actor.muzzle,shotDirection,profile.range+8);
-    const hit=runtime.combat.enemyShot(actor.muzzle,shotDirection,{damage:profile.damage*(actor.challengeDamage||1),range:profile.range+8});
-    rayEnd.copy(actor.muzzle).addScaledVector(shotDirection,hit?actor.muzzle.distanceTo(aim):wall?wall.dist:profile.range+8);
-    runtime.fx?.tracer?.(actor.muzzle,rayEnd,{color:0xffbc69,speed:220,width:.028});
-    runtime.fx?.muzzleFlash?.(actor.muzzle,shotDirection,{scale:.6});
-    runtime.events.emit("enemy:fire",{enemy:actor,pos:actor.muzzle,dir:shotDirection,type:"hound"});recoil=.16;
-  }
-  function move(dt,goal,distance,visible){
-    planTime-=dt;
-    pathGoal.copy(goal);
-    if(type==="gunner"&&visible&&distance<5){pathGoal.copy(actor.pos).addScaledVector(actor.fwd,-5);}
-    if(planTime<=0){
-      planTime=.65+rng()*.25;path=runtime.physics.nav.findPath(actor.pos,pathGoal);waypoint=0;
-      if(path?.length>1&&path[0].distanceToSquared(actor.pos)<.3)waypoint=1;
-    }
-    let destination=pathGoal;
-    if(path?.length){while(waypoint<path.length-1&&Math.hypot(path[waypoint].x-actor.pos.x,path[waypoint].z-actor.pos.z)<.38)waypoint++;destination=path[waypoint];}
+  function move(dt,goal){
+    const destination=route.next(actor.pos,goal,dt);
+    if(!destination){actor.speed=0;return;}
     const dx=destination.x-actor.pos.x,dz=destination.z-actor.pos.z,length=Math.hypot(dx,dz);
     if(length<.12){actor.speed=0;return;}
     velocity.set(dx/length*actor.speed,-1,dz/length*actor.speed);
@@ -29195,7 +29032,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
     const beforeX=actor.pos.x,beforeZ=actor.pos.z;
     const result=runtime.physics.moveCapsule(actor.pos,velocity,dt,actor.radius,actor.height,hadGround)||{};
     hadGround=result.onGround!==false;
-    if(Math.hypot(actor.pos.x-beforeX,actor.pos.z-beforeZ)<dt*.05){planTime=0;actor.speed=0;}
+    if(Math.hypot(actor.pos.x-beforeX,actor.pos.z-beforeZ)<dt*.05){actor.speed=0;}
   }
   function pose(dt){
     const speed=actor.speed, walking=actor.alive&&speed>.1;
@@ -29212,16 +29049,16 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
     nodes.armL.rotation.x=-swing*.68;nodes.armR.rotation.x=swing*.68;
     nodes.armL.rotation.z=.10;nodes.armR.rotation.z=-.10;
     nodes.elbowL.rotation.x=nodes.elbowR.rotation.x=type==="infected"?-.28:-.2;
-    if(type==="gunner"){
-      nodes.armR.rotation.x=-1.33;nodes.elbowR.rotation.x=.15;
-      nodes.armL.rotation.x=-1.12;nodes.armL.rotation.z=-.45;nodes.elbowL.rotation.x=-.5;
-      nodes.head.rotation.x=-.04;
-    }
-    if(phase&&type!=="gunner"){
-      const raise=phase===1?Math.min(1,timer/profile.windup):phase===2?1-timer/.15:0;
-      nodes.armL.rotation.x=nodes.armR.rotation.x=-(type==="brute"?2.65:1.85)*raise;
-      nodes.elbowL.rotation.x=nodes.elbowR.rotation.x=-.5*raise;
-      nodes.torso.rotation.x+=phase===2?.4:raise*-.16;
+    if(phase){
+      const raise=phase===1?Math.min(1,timer/windup):phase===2?Math.max(0,1-timer/.16):0;
+      if(type==="gunner"){
+        nodes.armR.rotation.z=-1.25*raise;nodes.armR.rotation.x=-1.35*raise;
+        nodes.torso.rotation.y=(phase===2?.8:-.55)*raise;
+      }else{
+        nodes.armL.rotation.x=nodes.armR.rotation.x=-(type==="brute"?2.65:1.85)*raise;
+        nodes.elbowL.rotation.x=nodes.elbowR.rotation.x=-.5*raise;
+        nodes.torso.rotation.x+=phase===2?.4:raise*-.16;
+      }
     }
     if(stagger>0){nodes.torso.rotation.x-=.27;nodes.head.rotation.z=.18;}
     if(!actor.alive){
@@ -29230,8 +29067,12 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
       root.position.y+=.07*smooth-(actor.sink>0?actor.sink*.24:0);
       nodes.armL.rotation.z=.5;nodes.armR.rotation.z=-.5;nodes.kneeR.rotation.x=.45;
     }
-    cue.position.copy(actor.pos);cue.position.y+=.055;cueMat.opacity=.25+.5*Math.min(1,timer/profile.windup);
-    if(beam.visible){const attr=beamGeometry.attributes.position;attr.setXYZ(0,actor.muzzle.x,actor.muzzle.y,actor.muzzle.z);attr.setXYZ(1,aim.x,aim.y,aim.z);attr.needsUpdate=true;}
+    cue.position.copy(actor.pos);cue.position.y+=.065;
+    if(cue.visible) {
+      const wind=Math.min(1,timer/windup);
+      cueMat.opacity=.53+.42*wind+.05*Math.sin(wind*Math.PI*4);
+      cueMat.color.setHex(profile.color).lerp(cueFlash,wind*wind);
+    }
   }
   function cacheHitPoints(){
     root.updateWorldMatrix(true,true);
@@ -29239,7 +29080,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
     nodes.head.localToWorld(actor.headPos.set(0,.12,0));
     actor.weakPos.copy(hitPoints.weak);
     actor.sensor.copy(actor.headPos);
-    if(type==="gunner")nodes.weapon.localToWorld(actor.muzzle.set(0,.03,.60));else actor.muzzle.copy(actor.sensor);
+    actor.muzzle.copy(actor.sensor);
     nodes.hips.localToWorld(bodyBottom.set(0,-.08,0));nodes.torso.localToWorld(bodyTop.set(0,.34,0));
   }
   return actor;
@@ -29394,15 +29235,6 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
               (T.senseT = 0)),
             h.rally(T.pos, 20, D.pos, T));
         },
-        fireBolt(T, D, C) {
-          let G = null;
-          for (let j = 0; j < g.length; j++)
-            if (!g[j].on) {
-              G = g[j];
-              break;
-            }
-          G && ((G.on = !0), (G.life = 1.3), (G.damageScale = C?.challengeDamage || 1), G.pos.copy(T), G.dir.copy(D), G.from.copy(T), (G.len = 0));
-        },
         addWreck(T) {
           for (n.push(T); n.length > Ui.maxWrecks; ) {
             let D = n.shift();
@@ -29428,76 +29260,6 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
       (v.push(D), s.add(D.rig.group));
     }
     const humanoidPools = createJimaoHumanoidPools(h, s);
-    let g = [];
-    for (let T = 0; T < Ui.maxBolts; T++)
-      g.push({ on: !1, life: 0, len: 0, pos: new W(), dir: new W(), from: new W() });
-    let x = new Ys(0.016, 0.03, 1, 6, 1);
-    (x.rotateX(Math.PI / 2), x.translate(0, 0, -0.5));
-    let y = i.mats.emissive(16738858, 14),
-      b = y && y.isMeshBasicMaterial ? y : new Nn({ color: new Ve(16738858).multiplyScalar(14) }),
-      m = new Sr(x, b, Ui.maxBolts);
-    ((m.frustumCulled = !1),
-      (m.castShadow = !1),
-      (m.receiveShadow = !1),
-      (m.count = 0),
-      m.instanceMatrix.setUsage(bo),
-      s.add(m));
-    let A = {
-      point: new W(),
-      normal: new W(),
-      dist: 0,
-      surface: "concrete",
-      enemy: null,
-      part: null,
-      dir: new W(),
-      from: "enemy",
-    };
-    function _(T) {
-      let D = i.player,
-        C = 0;
-      for (let G = 0; G < g.length; G++) {
-        let j = g[G];
-        if (!j.on) continue;
-        let N = Ui.gull.boltSpeed * T;
-        j.life -= T;
-        let Q = i.physics.raycast(j.pos, j.dir, N),
-          K = Q ? Q.dist : N,
-          ie = !1;
-        if (
-          (D &&
-            D.alive !== !1 &&
-            (oM.copy(j.pos).addScaledVector(j.dir, K),
-            cM.set(D.pos.x, D.pos.y + 0.35, D.pos.z),
-            uM.set(D.pos.x, D.pos.y + (D.crouching ? 1 : 1.5), D.pos.z),
-            HC(j.pos, oM, cM, uM) < 0.36 * 0.36 && (ie = !0)),
-          ie)
-        ) {
-          (D.damage(Ui.gull.boltDamage * (j.damageScale || 1), j.from), (j.on = !1));
-          continue;
-        }
-        if (Q) {
-          (A.point.copy(Q.point),
-            A.normal.copy(Q.normal),
-            (A.dist = Q.dist),
-            (A.surface = Q.surface),
-            A.dir.copy(j.dir),
-            i.events.emit("impact", A),
-            (j.on = !1));
-          continue;
-        }
-        if (j.life <= 0) {
-          j.on = !1;
-          continue;
-        }
-        (j.pos.addScaledVector(j.dir, N),
-          (j.len = Math.min(1.5, j.len + N)),
-          rM.setFromUnitVectors(OC, j.dir),
-          lM.set(1, 1, Math.max(0.2, j.len)),
-          aM.compose(j.pos, rM, lM),
-          m.setMatrixAt(C++, aM));
-      }
-      (C || m.count) && ((m.count = C), (m.instanceMatrix.needsUpdate = !0));
-    }
     let M = null,
       E = !1,
       w = 0,
@@ -29588,8 +29350,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
           for (let T of v) T.active && T._deactivate();
           for (const pool of Object.values(humanoidPools)) for (const enemy of pool) enemy.active && enemy._deactivate();
           ((t.length = 0), (n.length = 0), (h.tokens = 0));
-          for (let T of g) T.on = !1;
-          ((m.count = 0), M && M.light && (M.light.intensity = 0));
+          M && M.light && (M.light.intensity = 0);
         },
         alert(T, D = 40) {
           for (let C of t)
@@ -29612,7 +29373,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
             h.playerSpeed += (C - h.playerSpeed) * (1 - Math.exp(-6 * T));
           }
           for (let C = t.length - 1; C >= 0; C--) t[C]._update(T);
-          (_(T), H(T));
+          H(T);
         },
         debug: {
           ctx: h,
@@ -29620,7 +29381,6 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
           hounds: v,
           humanoids: humanoidPools,
           wrecks: n,
-          bolts: g,
           mats: u,
           tris: { gull: f.tris + f.extra.tris, hound: p.tris },
         },
@@ -29640,36 +29400,6 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
       }),
       U
     );
-  }
-  var o0 = new W(),
-    r0 = new W(),
-    a0 = new W();
-  function HC(i, e, t, n) {
-    (o0.copy(e).sub(i), r0.copy(n).sub(t), a0.copy(i).sub(t));
-    let s = o0.dot(o0),
-      o = r0.dot(r0),
-      r = r0.dot(a0),
-      a,
-      l;
-    if (s <= 1e-9 && o <= 1e-9) return a0.dot(a0);
-    if (s <= 1e-9) ((a = 0), (l = Math.min(1, Math.max(0, r / o))));
-    else {
-      let f = o0.dot(a0);
-      if (o <= 1e-9) ((l = 0), (a = Math.min(1, Math.max(0, -f / s))));
-      else {
-        let p = o0.dot(r0),
-          d = s * o - p * p;
-        ((a = d > 1e-9 ? Math.min(1, Math.max(0, (p * r - f * o) / d)) : 0),
-          (l = (p * a + r) / o),
-          l < 0
-            ? ((l = 0), (a = Math.min(1, Math.max(0, -f / s))))
-            : l > 1 && ((l = 1), (a = Math.min(1, Math.max(0, (p - f) / s)))));
-      }
-    }
-    let c = a0.x + o0.x * a - r0.x * l,
-      u = a0.y + o0.y * a - r0.y * l,
-      h = a0.z + o0.z * a - r0.z * l;
-    return c * c + u * u + h * h;
   }
   async function VC(i) {
     let e = await Em(i);
@@ -29889,7 +29619,7 @@ function createJimaoHumanoid(context, type, root, poolIndex) {
       }),
       i.events.on("enemy:killed", (k) => {
         let ce =
-          { gull: "侦察飞行器", hound: "机械猎犬", infected: "疾行感染者", gunner: "游荡枪手", brute: "暴君" }[k && (k.type || (k.enemy && k.enemy.type))] || "敌人";
+          CHALLENGE_ENEMY_NAMES[k && (k.type || (k.enemy && k.enemy.type))] || "敌人";
         ((fe = I.feed(`<b>${ce}</b> 已击破`)), (le = i.time.frame));
       }),
       i.events.on("player:hit", (k) => {
@@ -31709,6 +31439,12 @@ function buildWarehouseExpansion(t) {
     if (row[4] === 2) layers.push([row[2], row[3] === "grey" ? "teal" : "grey"]);
     t.stack(row[0], row[1], layers, row[0] < -25 ? ts : 0, 0);
   }
+  // The west-facing end doors sit directly in the landing sightline.
+  const dockPlate=t.M("paint_yellow").clone();
+  dockPlate.name="warehouse-amber-enamel"; dockPlate.emissive.setHex(0xa66b20); dockPlate.emissiveIntensity=.42;
+  t.box(dockPlate, .055, 1.53, 2.14, -23.91, 3.34, 18.7, {cast:false});
+  t.label("02", .78, -23.95, 3.51, 18.7, "x-", {color:"black",font:"stencil",distress:.15});
+  t.label("联运仓库", .22, -23.95, 2.92, 18.7, "x-", {color:"black",font:"sans",distress:.03});
   // A genuinely enclosed warehouse with four entrances and clear interior aisles.
   const x0 = -18, x1 = 12, z0 = -27, z1 = -5;
   t.slab(t.MI("floor_epoxy"), x0, -.2, z0, x1, .035, z1, { cast: false });
@@ -33634,14 +33370,14 @@ function createDryGround() {
 
 // Campaign and supply interactions. Uses the existing combat / input controller.
 const CAMPAIGN_MISSIONS = [
-  { name: "四号泊位", subtitle: "01 / 雨港围城", tag: "雨夜港口 · 远近混合", description: "在雨中的集装箱码头迎击六波感染者与武装敌人。利用堆场与仓库掩护，击破最终暴君首领。", maxAlive: 6 },
-  { name: "联运仓储中心", subtitle: "02 / 仓库防线", tag: "装卸通道 · 火力压制", description: "守住仓储中心，在货架、装卸口与机房之间周旋。六波敌袭逐渐增强，波间自动补给。", maxAlive: 6 },
-  { name: "防波堤控制区", subtitle: "03 / 海岸风暴", tag: "开阔海岸 · 空地围攻", description: "沿海岸和电站应对空地混合兽潮。保留机枪火力，在第六波摧毁暴君首领。", maxAlive: 7 },
-  { name: "青岚山地", subtitle: "04 / 山脊猎场", tag: "岩壁松林 · 高地交战", description: "在清晨的松林峡谷迎战感染者和游荡枪手。借助岩石与山路拉开距离，守住六波攻势。", maxAlive: 6, theme: "mountain", timeLabel: "08:20" },
-  { name: "星环购物中心", subtitle: "05 / 中庭危机", tag: "商店回廊 · 近距清剿", description: "在天窗中庭与商铺回廊清剿六波地面敌群。近处用霰弹枪，远处用步枪，击破最终首领。", maxAlive: 6, theme: "mall", timeLabel: "14:10" },
+  { name: "四号泊位", subtitle: "01 / 雨港围城", tag: "雨夜港口 · 混合敌群", formation: "mixed", description: "码头的第一波只有感染者。随着警报升级，机械猎犬与俯冲飞行器将穿过雨幕加入围攻。", maxAlive: 6 },
+  { name: "联运仓储中心", subtitle: "02 / 仓库防线", tag: "装卸通道 · 碎甲斗士", formation: "gunners", description: "仓库货架间回荡着沉重的脚步声。第二波开始，碎甲斗士会随援军赶到装卸区。", maxAlive: 6 },
+  { name: "防波堤控制区", subtitle: "03 / 海岸风暴", tag: "海岸电站 · 俯冲编队", formation: "flight", description: "海岸电站已失联。第二波开始，俯冲飞行器将越过防波堤，与地面敌群同时抵达。", maxAlive: 7 },
+  { name: "青岚山地", subtitle: "04 / 山脊猎场", tag: "岩壁松林 · 猎犬群", formation: "pack", description: "松林营地里传来机械猎犬的啸声。第一波便有猎犬探路，随后成群闯入山口。", maxAlive: 6, theme: "mountain", timeLabel: "08:20" },
+  { name: "星环购物中心", subtitle: "05 / 中庭危机", tag: "商店回廊 · 地面兽潮", formation: "swarm", description: "天窗下挤满了感染者。整场挑战都在地面进行，中庭每一波都比码头多出两名敌人。", maxAlive: 6, theme: "mall", timeLabel: "14:10" },
 ].map(entry => ({ ...entry, seconds: 0, waves: [], patrol: { gull: 0, hound: 0 }, holdSeconds: 0,
   objective: "挑战模式 · 消灭全部敌人", verb: "补给", noun: "波次",
-  intro: "挑战开始。消灭本波全部敌人，波间自动恢复生命并补齐备弹。数字键1至4或滚轮切换武器，绿色箱子每波可使用一次。",
+  intro: "挑战开始。清空六波敌群。A 站提供急救，B 站补充当前武器弹药。",
   all: "准备迎击最终首领。", done: "六波敌袭全部清除，区域已安全。挑战成功！" }));
 const CAMPAIGN_SAVE_KEY = "jimao.challenge.v4";
 function readCampaignSave() {
@@ -33664,7 +33400,7 @@ function configureCampaign(i) {
   Yi.pursuitExtra = i.missionIndex === 2 ? 8 : 4;
   Yi.pursuitEvery = i.missionIndex === 2 ? 4 : 7;
   _l.intro = mission.intro;
-  _l.contact = mission.theme === "mall" ? "商场内发现感染者与游荡枪手。优先清除远程火力，注意近身抓击！" : "敌人正在接近。感染者会近身抓击，枪手举枪时寻找掩体，瞄准头部弱点。";
+  _l.contact = mission.theme === "mall" ? "中庭发现感染者。敌群正从商铺之间靠近。" : "接触敌群。注意近身扑击！";
   _l.all = mission.all;
   _l.done = mission.done;
   _l.cut = [
@@ -33685,6 +33421,8 @@ const STATION_COLORS = ["#62edd0", "#90bcff"];
 function markSupplyStations(i) {
   for (const [n, point] of i.level.supplyPoints.entries()) {
     point.code = String.fromCharCode(65 + n);
+    point.supplyType = n === 0 ? "medical" : "ammo";
+    point.label += n === 0 ? " · 急救" : " · 弹药";
     const badge = document.createElement("canvas");
     badge.width = badge.height = 64;
     const ctx = badge.getContext("2d");
@@ -33743,6 +33481,42 @@ function attachFieldMap(i, pause) {
   });
   i.events.on("game:state", () => { map.open = false; });
 }
+function paintDeploymentApron(i) {
+  const THREE = i.THREE, entry = i.level.playerStart;
+  const palettes = [["PORT", "#e5b352"], ["FREIGHT", "#eea75a"], ["COAST", "#b8dcde"],
+    ["TRAIL", "#d5cd8b"], ["ATRIUM", "#bad9cf"]];
+  const [sector, ink] = palettes[i.missionIndex];
+  const canvas = document.createElement("canvas");
+  canvas.width = 512; canvas.height = 256;
+  const c = canvas.getContext("2d");
+  c.fillStyle = ink;
+  c.fillRect(18, 44, 464, 7); c.fillRect(18, 205, 464, 7);
+  c.textBaseline = "middle";
+  c.font = "900 124px sans-serif";
+  c.fillText(String(i.missionIndex + 1).padStart(2,"0"), 15, 130);
+  c.font = "bold 48px sans-serif"; c.fillText(sector, 195, 105, 286);
+  for (let n = 0; n < 6; n++) {
+    const x = 199+n*44;
+    c.beginPath(); c.moveTo(x,177); c.lineTo(x+18,144); c.lineTo(x+33,144); c.lineTo(x+15,177); c.fill();
+  }
+  // Wear is baked once. Transparent chips reveal the actual surface below.
+  const rng = il(901 + i.missionIndex);
+  c.globalCompositeOperation = "destination-out";
+  for (let n=0; n<3400; n++) {
+    c.globalAlpha = .3 + rng()*.65;
+    c.fillRect(rng()*512, rng()*256, 1+rng()*6, 1+rng()*2.5);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const material = new THREE.MeshStandardMaterial({map:tex, transparent:true, opacity:.78,
+    depthWrite:false, roughness:.96, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(3.8,1.9).rotateX(-Math.PI/2),material);
+  const x = entry.pos.x-Math.sin(entry.yaw)*3.6, z=entry.pos.z-Math.cos(entry.yaw)*3.6;
+  const y = i.physics.groundHeight(x,z,entry.pos.y+.75);
+  mark.name="sector-entry-stencil"; mark.rotation.y=entry.yaw;
+  mark.position.set(x,(Number.isFinite(y) ? y : entry.pos.y)+.032,z);
+  mark.renderOrder=2; mark.receiveShadow=true; i.scene.add(mark);
+}
 function prepareCampaignLevel(i) {
   const level = i.level;
   if (i.missionIndex === 0) {
@@ -33771,11 +33545,11 @@ function prepareCampaignLevel(i) {
   }
   // Former relay devices remain scenery; challenge combat has no terminal objectives.
   for (const objective of level.objectives) objective.object?.userData?.setState?.("cut");
+  paintDeploymentApron(i);
   markSupplyStations(i);
 }
 function attachCampaign(i) {
   const mission = i.mission, index = i.missionIndex, game = i.game;
-  if (i.input.touch) _l.intro = "挑战开始。清空本波敌人，波间自动补给。";
   if (mission.theme && i.weapon.setWetness) i.weapon.setWetness(0);
   const root = game.menus.root, saved = readCampaignSave();
   const query = selector => root.querySelector(selector);
@@ -33792,7 +33566,7 @@ function attachCampaign(i) {
   const controls = query('[data-pane="controls"]');
   const arsenalGuide = document.createElement("section");
   arsenalGuide.className = "arsenal-guide";
-  arsenalGuide.innerHTML = '<h3>挑战模式 · 六波清剿</h3><p class="panel-note">清空本波敌人后进入7秒整备，恢复25生命并补齐全枪备弹；按 N 提前开战。补给箱每波可用一次。第三波起出现精英，第六波迎战首领。</p>' +
+  arsenalGuide.innerHTML = '<h3>挑战模式 · 六波清剿</h3><p class="panel-note">脱战自然恢复至多 40 生命。清场后恢复 20 生命，各武器补一匣备弹。每波可在 A 站恢复 55 生命，在 B 站补充当前武器三匣备弹。第三波起出现精英，第六波迎战首领。</p>' +
     '<h3>1–4 / 滚轮切枪 · 触屏点击武器栏</h3><table><thead><tr><th>武器</th><th>弹匣 / 备弹</th><th>单发伤害</th><th>射速</th></tr></thead><tbody>' +
     JIMAO_WEAPON_PROFILES.map((gun, slot) => `<tr><td>${slot + 1} · ${gun.short}</td><td>${gun.magSize} / ${gun.reserveMax}</td><td>${gun.damage}${gun.pellets > 1 ? ' × ' + gun.pellets : ''}</td><td>${gun.rpm} 发/分</td></tr>`).join('') +
     '</tbody></table><p class="panel-note">命中弱点造成额外伤害。霰弹枪近距离效果最佳；切枪保留各枪弹量并中断换弹。</p>';
@@ -33839,7 +33613,7 @@ function attachCampaign(i) {
       button.setAttribute("aria-label", `第${entryIndex + 1}关 ${entry.name}，${action}`);
       button.setAttribute("aria-describedby", `${panel.id}-record-${entryIndex}`);
       button.title = entry.tag;
-      button.innerHTML = `<span class="campaign-number">0${entryIndex + 1}</span><span><b>${entry.name}</b><small>${action}</small><em id="${panel.id}-record-${entryIndex}" data-map-record="${entryIndex}"></em></span>`;
+      button.innerHTML = `<span class="campaign-number">0${entryIndex + 1}</span><span><b>${entry.name}</b><small>${entry.tag}</small><em id="${panel.id}-record-${entryIndex}" data-map-record="${entryIndex}"></em></span>`;
       button.addEventListener("click", () => deployMap(entryIndex));
       select.appendChild(button);
     });
@@ -33907,12 +33681,34 @@ function attachCampaign(i) {
 // Six finite waves. Completion requires both the pending queue and living enemies to be empty.
 const CHALLENGE_WAVES = [
   { name: "感染蔓延", count: 5, air: 0, gunners: 0, hounds: 0, hp: .9, elite: 0, tip: "感染者抬臂后攻击 · 后退避开抓击" },
-  { name: "枪声迫近", count: 7, air: 0, gunners: 2, hounds: 1, hp: 1, elite: 0, tip: "枪手举枪时寻找掩体 · 命中头部弱点" },
-  { name: "危险交汇", count: 9, air: 1, gunners: 2, hounds: 1, hp: 1.04, elite: 1, tip: "优先清除远程枪手，留出撤退路线" },
-  { name: "交叉火力", count: 10, air: 1, gunners: 3, hounds: 0, hp: 1.08, elite: 2, tip: "步枪远距离点射，霰弹枪阻止近身敌人" },
+  { name: "沉重脚步", count: 7, air: 0, gunners: 2, hounds: 1, hp: 1, elite: 0, tip: "碎甲斗士逼近 · 留意近身重击" },
+  { name: "危险交汇", count: 9, air: 1, gunners: 2, hounds: 1, hp: 1.04, elite: 1, tip: "敌群正在合围 · 留出撤退路线" },
+  { name: "贴身围猎", count: 10, air: 1, gunners: 3, hounds: 0, hp: 1.08, elite: 2, tip: "感染者试图贴近 · 留意侧方动静" },
   { name: "全面围攻", count: 12, air: 1, gunners: 4, hounds: 1, hp: 1.14, elite: 2, tip: "精英生命更高 · 利用弱点快速击破" },
   { name: "终局 · 暴君", count: 14, air: 2, gunners: 4, hounds: 1, hp: 1.2, elite: 2, boss: true, tip: "暴君蓄力时拉开距离 · 胸口核心是弱点" },
 ];
+function challengeWavePlan(formation, wave) {
+  const spec = CHALLENGE_WAVES[wave - 1];
+  const count = spec.count + (formation === "swarm" ? 2 : 0);
+  const gunners = spec.gunners + (formation === "gunners" && wave >= 2 ? 1 : 0);
+  const air = formation === "swarm" || formation === "gunners" ? 0 :
+    spec.air + (formation === "flight" && wave >= 2 ? 1 : 0);
+  const hounds = spec.hounds + (formation === "pack" ? (wave >= 3 ? 2 : 1) : 0);
+  const contacts = [];
+  for (let k = 0; k < Math.max(gunners, air, hounds); k++) {
+    if (k < hounds) contacts.push("hound");
+    if (k < gunners) contacts.push("gunner");
+    if (k < air) contacts.push("gull");
+  }
+  const entries = Array.from({ length: count }, () => ({ type: "infected", rank: "normal" }));
+  contacts.forEach((type, k) => {
+    const slot = 1 + Math.floor(k * (count - 1) / contacts.length);
+    entries[slot].type = type;
+  });
+  for (let k = 0; k < spec.elite; k++) entries[count - 1 - k * 2].rank = "elite";
+  if (spec.boss) entries[0] = { type: "brute", rank: "boss" };
+  return entries;
+}
 function createChallengeDirector(i, view) {
   let queue = [], spawnTime = 0, rallyTime = 0, markerTime = 0, supplyTime = 0, nearbyId = null;
   const used = new Set();
@@ -33932,21 +33728,13 @@ function createChallengeDirector(i, view) {
   function beginWave() {
     state.wave++;
     const spec = CHALLENGE_WAVES[state.wave - 1];
-    const air = i.mission.theme === "mall" ? 0 : spec.air;
-    queue = Array.from({ length: spec.count }, () => ({ type: "infected", rank: "normal" }));
-    // Spread ranged contacts through the queue instead of spawning a firing squad together.
-    for (let k = 0; k < spec.gunners; k++) queue[2 + k * 2].type = "gunner";
-    for (let k = 0; k < air; k++) queue[spec.count - 1 - k * 2].type = "gull";
-    if (spec.hounds) queue[1].type = "hound";
-    for (let k = 0; k < spec.elite; k++) queue[spec.count - 2 - k].rank = "elite";
-    if (spec.boss) queue[0] = { type: "brute", rank: "boss" };
-    state.phase = "combat"; state.total = spec.count; state.remaining = spec.count; state.boss = null;
-    used.clear(); spawnTime = 0; markerTime = 0;
-    for (const point of i.level.supplyPoints) point.sign.visible = true;
+    queue = challengeWavePlan(i.mission.formation, state.wave);
+    state.phase = "combat"; state.total = state.remaining = queue.length; state.boss = null;
+    spawnTime = 0; markerTime = 0;
     i.hud.setObjective(`第 ${state.wave} / 6 波 · ${spec.name}`);
     i.hud.warn(state.wave === 6 ? "最终波 · 暴君来袭" : `第 ${state.wave} 波 · ${spec.name}`, 1.65);
     i.hud.message(spec.tip, 4);
-    i.events.emit("challenge:wave", { wave: state.wave, total: spec.count });
+    i.events.emit("challenge:wave", { wave: state.wave, total: queue.length });
   }
   function configureEnemy(enemy, entry) {
     const spec = CHALLENGE_WAVES[state.wave - 1];
@@ -33979,12 +33767,21 @@ function createChallengeDirector(i, view) {
     if (!point) { nearbyId = null; supplyTime = 0; i.hud.setPrompt(null); return; }
     if (nearbyId !== point.id) supplyTime = 0;
     nearbyId = point.id;
+    const medical = point.supplyType === "medical";
+    const missing = medical ? i.player.maxHealth - i.player.health : i.weapon.reserveMax - i.weapon.reserve;
+    if (missing <= 0) {
+      supplyTime = 0; i.hud.setPrompt(medical ? "急救站 · 生命已满" : "弹药站 · 当前备弹已满", 0); return;
+    }
+    const amount = Math.min(missing, medical ? 55 : i.weapon.magSize * 3);
     supplyTime = i.input.down("interact") ? supplyTime + dt : Math.max(0, supplyTime - dt * 2);
-    i.hud.setPrompt("补给 · 生命 +60 / 当前武器备弹 +3 弹匣", Math.min(1, supplyTime / .8));
+    const reward = medical ? `生命 +${Math.ceil(amount)}` : `${i.weapon.short}备弹 +${amount}`;
+    i.hud.setPrompt(`${point.code} 站 · ${reward}`, Math.min(1, supplyTime / .8));
     if (supplyTime < .8) return;
-    used.add(point.id); i.player.heal(60); i.weapon.addAmmo(i.weapon.magSize * 3);
+    used.add(point.id);
+    if (medical) i.player.heal(amount);
+    else i.weapon.addAmmo(amount);
     point.sign.visible = false;
-    i.hud.message("补给完成 · 下一波可再次使用", 2.4);
+    i.hud.message(reward, 2.4);
     i.events.emit("ui:click", {}); i.hud.setPrompt(null); markerTime = 0; supplyTime = 0;
   }
   function refreshMarkers(alive) {
@@ -34003,11 +33800,11 @@ function createChallengeDirector(i, view) {
     const alive = i.enemies.list.filter(enemy => enemy.alive);
     if (state.phase === "break") {
       state.countdown = Math.max(0, state.countdown - dt);
-      i.hud.setObjective(state.wave ? "波次通过 · 恢复25生命 / 全武器备弹补齐" : "挑战准备 · 1–4 / 滚轮切枪 · 六波生存");
+      i.hud.setObjective(`下一波 · ${CHALLENGE_WAVES[state.wave].name}`);
       if (state.countdown <= 0) beginWave();
     } else if (state.phase === "combat") {
       spawnTime -= dt;
-      const cap = Math.min(i.mission.maxAlive, state.difficulty.cap, i.input.touch ? 5 : 7);
+      const cap = Math.min(2 + state.wave, i.mission.maxAlive, state.difficulty.cap, i.input.touch ? 5 : 7);
       if (queue.length && alive.length < cap && spawnTime <= 0) {
         const entry = queue[0], enemy = i.game.spawnChallenge(entry.type);
         spawnTime = state.difficulty.stagger;
@@ -34022,10 +33819,12 @@ function createChallengeDirector(i, view) {
         if (state.wave === CHALLENGE_WAVES.length) {
           state.phase = "complete"; i.game.finishChallenge(); view?.update?.(state); return;
         }
-        state.phase = "break"; state.countdown = 7; state.boss = null;
-        i.player.heal(25); i.weapon.refillAmmo?.();
+        state.phase = "break"; state.countdown = state.wave === 5 ? 12 : 9; state.boss = null;
+        used.clear(); supplyTime = 0; nearbyId = null;
+        for (const point of i.level.supplyPoints) point.sign.visible = true;
+        i.player.heal(20); i.weapon.resupplyMagazines(1);
         i.hud.warn(`第 ${state.wave} 波通过 · +500 分`, 3);
-        i.hud.message("已恢复25生命，补齐全部备弹 · N 提前迎战", 5);
+        i.hud.message("整备补给 · 生命 +20 / 各武器备弹 +1 匣", 4);
         markerTime = 0;
       }
     }
@@ -34038,7 +33837,7 @@ function createChallengeDirector(i, view) {
         if (enemy.mode === "patrol") { enemy.mode = "investigate"; enemy.modeT = 20; enemy.hasGoal = false; enemy.planT = 0; }
         if (enemy === state.boss && enemy.challengeRank === "boss" && enemy.hp < enemy.challengeMaxHP * .5 && !enemy.challengeEnraged) {
           enemy.challengeEnraged = true; enemy.challengeDamage = 1.65 * state.difficulty.damage;
-          i.hud.warn("首领进入狂暴 · 利用掩体避开火力", 3.5);
+          i.hud.warn("暴君狂暴 · 扑击蓄力缩短", 3.5);
         }
       }
     }
@@ -34088,7 +33887,7 @@ function attachChallenge(i) {
       next.hidden = panel.hidden || !resting;
       setText(round, resting ? "整备" : `第 ${state.wave} 波`);
       setText(phase, resting ? `${Math.ceil(state.countdown)} 秒` : "/ 6");
-      setText(detail, resting ? (state.wave ? "生命 +25 · 全武器备弹补齐" : "检查武器，准备守住阵地") : `${CHALLENGE_WAVES[state.wave - 1].name} · 剩余 ${state.remaining} / ${state.total}`);
+      setText(detail, resting ? `下一波 · ${CHALLENGE_WAVES[state.wave].name}` : `${CHALLENGE_WAVES[state.wave - 1].name} · 剩余 ${state.remaining} / ${state.total}`);
       setText(score, `${state.difficulty?.name || "标准"} · ${state.score.toLocaleString()} 分 · 击破 ${state.kills}`);
       progress.forEach((pip, k) => { pip.classList.toggle("done", k < state.cleared); pip.classList.toggle("current", k === state.wave - 1 && !resting); });
       const boss = state.boss;
@@ -34114,7 +33913,7 @@ const CHALLENGE_DIFFICULTIES = {
   standard: { id: "standard", name: "标准", hp: 1, damage: .86, cap: 6, stagger: .8, note: "均衡火力与走位，推荐首次挑战" },
   veteran: { id: "veteran", name: "困难", hp: 1.18, damage: 1.15, cap: 7, stagger: .58, note: "更密集的进攻，需要利用掩体与弱点" },
 };
-const CHALLENGE_ENEMY_NAMES = { infected: "疾行感染者", gunner: "游荡枪手", brute: "暴君", hound: "机械猎犬", gull: "侦察飞行器" };
+const CHALLENGE_ENEMY_NAMES = { infected: "疾行感染者", gunner: "碎甲斗士", brute: "暴君", hound: "机械猎犬", gull: "俯冲飞行器" };
 function attachCombatFeel(i) {
   const ui = document.getElementById("ui");
   let saved = "standard";
@@ -34147,7 +33946,7 @@ function attachCombatFeel(i) {
   Object.assign(i.player.tuning, { walk: 4.5, sprint: 7.2, ads: 2.9, accelGround: 42, decelGround: 34,
     bobY: .012, bobX: .006, bobSprint: 1.45, rollStrafe: .008, fovSprint: 3,
     landDip: .21, landDipMax: .13, shakePitch: .012, shakeYaw: .01, shakeRoll: .012,
-    recoilKeep: .24, recoilRecover: 9, regenDelay: 3.5, regenRate: 18 });
+    recoilKeep: .24, recoilRecover: 9, regenDelay: 3.5, regenRate: 18, regenLimit: 40 });
   Object.assign(i.render.tune, { grain: .003, ca: 0, dirt: .025, vignette: .16, sharpen: .22 });
   if (typeof createCampaignViewLighting === "function") createCampaignViewLighting(i);
 
